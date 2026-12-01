@@ -25,15 +25,15 @@ erDiagram
 
 - **Transaction to Type** is many-to-one with `on_delete=RESTRICT`: a type that still has transactions cannot be deleted.
 - **Transaction to Tag** is many-to-many and optional. Deleting a tag removes only the links.
-- All three models inherit `created_at` and `updated_at` from the abstract `TimeStampMixin` in `common/models.py`.
+- All three models inherit `created_at` and `updated_at` from the abstract `TimeStampMixin` in `apps/common/models.py`.
 
 ## Category
 
-`categories/choices.py` defines the four fixed buckets as `TextChoices`: `income`, `expense`, `savings`, `investments`. They live in code, not in a table, because the totals depend on exactly these four. The `badge_color` property maps each one to a Bootstrap color (success, danger, primary, info).
+`apps/categories/choices.py` defines the four fixed buckets as `TextChoices`: `income`, `expense`, `savings`, `investments`. They live in code, not in a table, because the totals depend on exactly these four. The `badge_color` property maps each one to a Bootstrap color (success, danger, primary, info).
 
 ## Type
 
-`categories/models.py`
+`apps/categories/models.py`
 
 | Field | Rules |
 | --- | --- |
@@ -47,7 +47,7 @@ erDiagram
 
 ## Tag
 
-`tags/models.py`
+`apps/tags/models.py`
 
 | Field | Rules |
 | --- | --- |
@@ -58,7 +58,7 @@ erDiagram
 
 ## Transaction
 
-`transactions/models.py`
+`apps/transactions/models.py`
 
 | Field | Rules |
 | --- | --- |
@@ -72,7 +72,7 @@ Ordered newest first (`-date`, `-created_at`). The `category` property returns t
 
 ## TransactionQuerySet
 
-`transactions/querysets.py`, attached with `objects = TransactionQuerySet.as_manager()`. Every filter method returns the QuerySet unchanged when its argument is empty, so they chain safely.
+`apps/transactions/querysets.py`, attached with `objects = TransactionQuerySet.as_manager()`. Every filter method returns the QuerySet unchanged when its argument is empty, so they chain safely.
 
 | Method | Purpose |
 | --- | --- |
@@ -90,7 +90,7 @@ Ordered newest first (`-date`, `-created_at`). The `category` property returns t
 
 ## How Totals Are Calculated
 
-`CategoryTotals` in `transactions/totals.py` exposes the four sums plus:
+`CategoryTotals` in `apps/transactions/totals.py` exposes the four sums plus:
 
 ```math
 \text{net} = \text{income} - \text{expenses} - \text{savings} - \text{investments}
@@ -103,6 +103,6 @@ Ordered newest first (`-date`, `-created_at`). The `category` property returns t
 - The rate is rounded to one decimal place and is `None` (shown as a dash) when income is 0.
 - Net can be negative, and the rate can exceed 100%. Both are shown as calculated.
 - Money is always `Decimal`, created from strings such as `Decimal("0.01")`, never from floats.
-- The currency symbol `€` comes from `CURRENCY_SYMBOL` in `common/constants.py`.
+- The currency symbol `€` comes from `CURRENCY_SYMBOL` in `apps/common/constants.py`.
 
 The same object feeds the month page, the filtered list and the tag pages. On a filtered list it totals only the matching rows.

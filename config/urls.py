@@ -22,10 +22,10 @@ from django.urls import include, path
 
 urlpatterns = [
     path("admin/", admin.site.urls),
-    path("types/", include("categories.urls")),
-    path("tags/", include("tags.urls")),
-    path("transactions/", include("transactions.urls")),
-    path("", include("common.urls")),
+    path("types/", include("apps.categories.urls")),
+    path("tags/", include("apps.tags.urls")),
+    path("transactions/", include("apps.transactions.urls")),
+    path("", include("apps.common.urls")),
 ]
 
 if settings.DEBUG:

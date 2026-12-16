@@ -5,6 +5,14 @@ services:
     ports:
       - "127.0.0.1:${POSTGRES_HOST_PORT}:5432"
 
+  web:
+    build:
+      target: dev
+    volumes:
+      - .:/app
+    ports:
+      - "127.0.0.1:8000:8000"
+
 networks:
-  backend:
+  app:
     internal: false

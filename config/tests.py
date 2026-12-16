@@ -3,6 +3,8 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from textwrap import dedent
 from unittest import TestCase
 
 
@@ -62,3 +64,36 @@ class EnvironmentSettingsTests(TestCase):
         )
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("POSTGRES_PASSWORD", result.stderr)
+
+    def test_debug_template_changes_are_visible(self):
+        self.environment["DJANGO_DEBUG"] = "true"
+        with TemporaryDirectory() as directory:
+            template = Path(directory) / "reload-test.html"
+            template.write_text("before")
+            script = dedent(
+                """
+                import sys
+                from pathlib import Path
+
+                from config import settings
+
+                settings.TEMPLATES[0]["DIRS"].insert(0, Path(sys.argv[1]))
+
+                import django
+                django.setup()
+
+                from django.template.loader import render_to_string
+
+                print(render_to_string("reload-test.html"))
+                Path(sys.argv[1], "reload-test.html").write_text("after")
+                print(render_to_string("reload-test.html"))
+                """
+            )
+            result = subprocess.run(
+                [sys.executable, "-c", script, directory],
+                env=self.environment,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+        self.assertEqual(result.stdout.splitlines(), ["before", "after"])

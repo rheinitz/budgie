@@ -92,6 +92,14 @@ TEMPLATES = [
     },
 ]
 
+if DEBUG:
+    # Gunicorn reloads Python files, but Django's cached loader keeps old templates.
+    TEMPLATES[0]["APP_DIRS"] = False
+    TEMPLATES[0]["OPTIONS"]["loaders"] = [
+        "django.template.loaders.filesystem.Loader",
+        "django.template.loaders.app_directories.Loader",
+    ]
+
 WSGI_APPLICATION = "config.wsgi.application"
 
 

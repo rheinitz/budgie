@@ -45,6 +45,8 @@ COMMANDS:
   logs [args]       Show service logs
   exec [args]       Run a command in a service
   psql [args]       Run psql in the postgres service
+  manage [args]     Run a Django management command
+  shell [service]   Open a shell in a service (default: web)
   help              Show this help message
 
 EXAMPLES:
@@ -60,7 +62,7 @@ REQUIREMENTS:
 
 EXIT CODES:
   1  Project root not reachable
-  2  Unknown command
+  2  Unknown command or invalid arguments
   3  Invalid ${LOCAL_ENV_FILE}
   4  Failed to load ${SHARED_ENV_FILE} or env/<APP_ENV>/.env
   5  Missing prerequisites or invalid compose configuration
@@ -95,7 +97,7 @@ parse_arguments() {
 
     case "${COMMAND}" in
         -h|--help) COMMAND="help" ;;
-        help|config|up|down|start|stop|restart|build|ps|logs|exec|psql) ;;
+        help|config|up|down|start|stop|restart|build|ps|logs|exec|psql|manage|shell) ;;
         *)
             usage >&2
             error "Unknown command: ${COMMAND}"
@@ -232,6 +234,24 @@ main() {
 
             compose exec "${exec_args[@]}" postgres \
                 psql -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" "${COMMAND_ARGS[@]}" || return 6
+            ;;
+        manage)
+            local exec_args=()
+
+            if [[ ! -t 0 || ! -t 1 ]]; then
+                exec_args=(-T)
+            fi
+
+            compose exec "${exec_args[@]}" web \
+                python manage.py "${COMMAND_ARGS[@]}" || return 6
+            ;;
+        shell)
+            if [[ "${#COMMAND_ARGS[@]}" -gt 1 ]]; then
+                error "Usage: $(basename "$0") shell [service]"
+                return 2
+            fi
+
+            compose exec "${COMMAND_ARGS[0]:-web}" sh || return 6
             ;;
     esac
 }

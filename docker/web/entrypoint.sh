@@ -39,6 +39,7 @@ PY
 
 # Prepare the database and static files before starting Gunicorn.
 python manage.py migrate --noinput
+python manage.py seed
 python manage.py collectstatic --noinput
 
 exec "$@"

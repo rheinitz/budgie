@@ -57,10 +57,10 @@ DJANGO_APPS = [
 
 # Apps that belong to this project.
 LOCAL_APPS = [
-    "common",
-    "categories",
-    "tags",
-    "transactions",
+    "apps.common.apps.CommonConfig",
+    "apps.categories.apps.CategoriesConfig",
+    "apps.tags.apps.TagsConfig",
+    "apps.transactions.apps.TransactionsConfig",
 ]
 
 INSTALLED_APPS = THIRD_PARTY_APPS + DJANGO_APPS + LOCAL_APPS
@@ -88,7 +88,7 @@ TEMPLATES = [
                 "django.template.context_processors.media",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
-                "common.context_processors.theme",
+                "apps.common.context_processors.theme",
             ],
         },
     },

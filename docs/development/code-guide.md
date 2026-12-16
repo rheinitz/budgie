@@ -21,16 +21,16 @@ How the code is organized and the conventions new code should follow. For the wo
 
 | Piece | File | What it does |
 | --- | --- | --- |
-| `TimeStampMixin` | `common/models.py` | Abstract model adding `created_at` and `updated_at` |
-| `BootstrapFormMixin` | `common/forms.py` | Adds `form-control` or `form-select` to every widget |
-| `DisabledFieldsMixin` | `common/forms.py` | Disables every field; turns a model form into a read-only delete form |
-| `DeleteFormInstanceMixin` | `common/mixins.py` | Passes `instance=self.object` to a `DeleteView` form |
-| `MonthMixin` | `common/mixins.py` | Validates `year` / `month` in `dispatch()` and adds previous and next months to the context |
-| `TransactionMonthRedirectMixin` | `transactions/mixins.py` | Sends the user to the transaction's month after create, edit or delete |
-| `get_month_start_or_404`, `shift_month` | `common/utils.py` | Month arithmetic without extra packages |
-| `money` filter | `common/templatetags/budgie_tags.py` | Formats a number as `1,234.56 €`; returns an empty string for bad input |
-| `totals_cards` inclusion tag | `common/templatetags/budgie_tags.py` | Renders the six totals cards and the allocation bar from a `CategoryTotals` |
-| `theme` context processor | `common/context_processors.py` | Exposes `theme` and `other_theme` to every template |
+| `TimeStampMixin` | `apps/common/models.py` | Abstract model adding `created_at` and `updated_at` |
+| `BootstrapFormMixin` | `apps/common/forms.py` | Adds `form-control` or `form-select` to every widget |
+| `DisabledFieldsMixin` | `apps/common/forms.py` | Disables every field; turns a model form into a read-only delete form |
+| `DeleteFormInstanceMixin` | `apps/common/mixins.py` | Passes `instance=self.object` to a `DeleteView` form |
+| `MonthMixin` | `apps/common/mixins.py` | Validates `year` / `month` in `dispatch()` and adds previous and next months to the context |
+| `TransactionMonthRedirectMixin` | `apps/transactions/mixins.py` | Sends the user to the transaction's month after create, edit or delete |
+| `get_month_start_or_404`, `shift_month` | `apps/common/utils.py` | Month arithmetic without extra packages |
+| `money` filter | `apps/common/templatetags/budgie_tags.py` | Formats a number as `1,234.56 €`; returns an empty string for bad input |
+| `totals_cards` inclusion tag | `apps/common/templatetags/budgie_tags.py` | Renders the six totals cards and the allocation bar from a `CategoryTotals` |
+| `theme` context processor | `apps/common/context_processors.py` | Exposes `theme` and `other_theme` to every template |
 
 A delete form is one line because the mixins do the work:
 

@@ -52,7 +52,7 @@ sequenceDiagram
     participant QS as TransactionQuerySet
     participant Template as transaction_month.html
     Browser->>URLconf: GET /transactions/2026/11/
-    URLconf->>View: include("transactions.urls") matches year=2026, month=11
+    URLconf->>View: include("apps.transactions.urls") matches year=2026, month=11
     View->>View: MonthMixin.dispatch() validates the month or raises Http404
     View->>QS: for_month(2026, 11).with_related()
     View->>QS: totals() runs one GROUP BY query
@@ -60,7 +60,7 @@ sequenceDiagram
     Template-->>Browser: HTML
 ```
 
-1. `config/urls.py` matches `transactions/` and hands the rest to `transactions/urls.py`.
+1. `config/urls.py` matches `transactions/` and hands the rest to `apps/transactions/urls.py`.
 2. That URLconf matches `<int:year>/<int:month>/` and calls `MonthTransactionsView`.
 3. `MonthMixin.dispatch()` turns the year and month into a date, or raises `Http404` for something like month 13.
 4. `get_queryset()` builds a lazy QuerySet. No SQL runs yet.
@@ -72,10 +72,11 @@ sequenceDiagram
 ```text
 Budgie/
 ├── config/          settings.py, urls.py, wsgi.py, asgi.py
-├── common/          views, urls, mixins, forms, utils, constants, context_processors, templatetags/
-├── categories/      choices, models, forms, views, urls, admin
-├── tags/            choices, models, forms, views, urls, admin
-├── transactions/    models, querysets, totals, validators, choices, mixins, forms, views, urls, admin
+├── apps/
+│   ├── common/          views, urls, mixins, forms, utils, constants, context_processors, templatetags/
+│   ├── categories/      choices, models, forms, views, urls, admin
+│   ├── tags/            choices, models, forms, views, urls, admin
+│   └── transactions/    models, querysets, totals, validators, choices, mixins, forms, views, urls, admin
 ├── templates/       base.html, 404.html, partials/, common/, categories/, tags/, transactions/
 ├── static/          css/ (theme, layout, components, pages), images/favicon.png
 ├── docs/            this documentation and the screenshots

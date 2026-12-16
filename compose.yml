@@ -1,0 +1,6 @@
+# Base stack shared by every environment.
+# forge.sh layers env/<APP_ENV>/compose.yml on top of this file.
+
+name: ${COMPOSE_PROJECT_NAME}
+
+services: {}

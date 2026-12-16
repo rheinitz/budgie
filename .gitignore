@@ -150,14 +150,17 @@ activemq-data/
 *.sage.py
 
 # Environments
-.env
+.env.local
 .envrc
 .venv
-env/
 venv/
 ENV/
 env.bak/
 venv.bak/
+
+# Collected static files; only the placeholder is tracked.
+staticfiles/*
+!staticfiles/.gitkeep
 
 # Spyder project settings
 .spyderproject

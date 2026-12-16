@@ -3,4 +3,44 @@
 
 name: ${COMPOSE_PROJECT_NAME}
 
-services: {}
+x-service-defaults: &service-defaults
+  init: true
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  postgres:
+    <<: *service-defaults
+    build:
+      context: ./docker/postgres
+      dockerfile: Dockerfile
+      args:
+        POSTGRES_IMAGE: ${POSTGRES_IMAGE}
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      TZ: ${TIMEZONE}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    cpus: ${POSTGRES_CPUS}
+    mem_limit: ${POSTGRES_MEMORY}
+
+volumes:
+  postgres_data:
+
+networks:
+  backend:
+    internal: true

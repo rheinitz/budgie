@@ -35,11 +35,23 @@ Manage the Budgie container stack. APP_ENV in ${LOCAL_ENV_FILE} selects dev or p
 
 COMMANDS:
   config [args]     Validate and print the merged compose configuration
+  up [args]         Create and start services
+  down [args]       Stop and remove services
+  start [args]      Start existing services
+  stop [args]       Stop services
+  restart [args]    Restart services
+  build [args]      Build service images
+  ps [args]         List services
+  logs [args]       Show service logs
+  exec [args]       Run a command in a service
+  psql [args]       Run psql in the postgres service
   help              Show this help message
 
 EXAMPLES:
   $(basename "$0") config
   $(basename "$0") config --services
+  $(basename "$0") up -d --build --wait
+  $(basename "$0") psql -c 'SELECT version();'
 
 REQUIREMENTS:
   - ${LOCAL_ENV_FILE} with every variable from ${EXAMPLE_ENV_FILE} filled in
@@ -83,7 +95,7 @@ parse_arguments() {
 
     case "${COMMAND}" in
         -h|--help) COMMAND="help" ;;
-        help|config) ;;
+        help|config|up|down|start|stop|restart|build|ps|logs|exec|psql) ;;
         *)
             usage >&2
             error "Unknown command: ${COMMAND}"
@@ -208,7 +220,19 @@ main() {
     check_prerequisites || return 5
 
     case "${COMMAND}" in
-        config) compose config "${COMMAND_ARGS[@]}" || return 6 ;;
+        config|up|down|start|stop|restart|build|ps|logs|exec)
+            compose "${COMMAND}" "${COMMAND_ARGS[@]}" || return 6
+            ;;
+        psql)
+            local exec_args=()
+
+            if [[ ! -t 0 || ! -t 1 ]]; then
+                exec_args=(-T)
+            fi
+
+            compose exec "${exec_args[@]}" postgres \
+                psql -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" "${COMMAND_ARGS[@]}" || return 6
+            ;;
     esac
 }
 

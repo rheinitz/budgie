@@ -1,4 +1,4 @@
-from django.test import Client, TestCase
+from django.test import Client, TestCase, modify_settings
 from django.urls import reverse
 
 from apps.accounts.models import Profile, User
@@ -116,3 +116,86 @@ class LoginLogoutTests(TestCase):
         response = self.client.get(reverse("common:home"))
 
         self.assertContains(response, 'src="/media/avatars/example.png"')
+
+
+class RegistrationTests(TestCase):
+    def test_register_creates_user_and_profile_and_logs_in(self):
+        response = self.client.post(
+            reverse("accounts:register"),
+            {
+                "email": "New.Member@example.com",
+                "password1": PASSWORD,
+                "password2": PASSWORD,
+            },
+            follow=True,
+        )
+
+        user = User.objects.get(email="new.member@example.com")
+        self.assertTrue(user.check_password(PASSWORD))
+        self.assertFalse(user.is_staff)
+        self.assertTrue(Profile.objects.filter(user=user).exists())
+        self.assertEqual(int(self.client.session["_auth_user_id"]), user.pk)
+        self.assertContains(response, "Welcome to Budgie!")
+        self.assertEqual(response.redirect_chain[0][0], reverse("transactions:current"))
+
+    def test_invalid_registration_does_not_create_user(self):
+        response = self.client.post(
+            reverse("accounts:register"),
+            {
+                "email": "member@example.com",
+                "password1": "short",
+                "password2": "short",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("password2", response.context["form"].errors)
+        self.assertFalse(User.objects.filter(email="member@example.com").exists())
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_authenticated_user_cannot_open_or_submit_registration(self):
+        user = User.objects.create_user("member@example.com", PASSWORD)
+        self.client.force_login(user)
+        url = reverse("accounts:register")
+        data = {
+            "email": "other@example.com",
+            "password1": PASSWORD,
+            "password2": PASSWORD,
+        }
+
+        for response in (self.client.get(url), self.client.post(url, data)):
+            self.assertRedirects(
+                response, reverse("transactions:current"), fetch_redirect_response=False
+            )
+        self.assertFalse(User.objects.filter(email="other@example.com").exists())
+        self.assertEqual(int(self.client.session["_auth_user_id"]), user.pk)
+
+    def test_registration_requires_csrf(self):
+        client = Client(enforce_csrf_checks=True)
+        response = client.post(
+            reverse("accounts:register"),
+            {
+                "email": "member@example.com",
+                "password1": PASSWORD,
+                "password2": PASSWORD,
+            },
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(User.objects.filter(email="member@example.com").exists())
+
+    def test_registration_and_login_pages_link_to_each_other(self):
+        register = reverse("accounts:register")
+        login = reverse("accounts:login")
+
+        self.assertContains(self.client.get(register), login)
+        self.assertContains(self.client.get(login), register)
+        self.assertNotContains(self.client.get(reverse("common:home")), register)
+
+    @modify_settings(
+        MIDDLEWARE={"append": "django.contrib.auth.middleware.LoginRequiredMiddleware"}
+    )
+    def test_registration_remains_public_with_login_required_middleware(self):
+        response = self.client.get(reverse("accounts:register"))
+
+        self.assertEqual(response.status_code, 200)

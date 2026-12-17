@@ -1,9 +1,13 @@
 <h1><img src="static/images/favicon.png" alt="" width="48"> BUDGIE</h1>
 
 <p>
-  <img src="https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white" alt="Python 3.12">
-  <img src="https://img.shields.io/badge/django-6.1-092E20?logo=django&logoColor=white" alt="Django 6.1">
-  <img src="https://img.shields.io/badge/bootstrap-5.3-7952B3?logo=bootstrap&logoColor=white" alt="Bootstrap 5.3">
+  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white" alt="Python 3.12"></a>
+  <a href="https://www.djangoproject.com/"><img src="https://img.shields.io/badge/django-6.1-092E20?logo=django&logoColor=white" alt="Django 6.1"></a>
+  <a href="https://getbootstrap.com/"><img src="https://img.shields.io/badge/bootstrap-5.3-7952B3?logo=bootstrap&logoColor=white" alt="Bootstrap 5.3"></a>
+  <a href="https://www.postgresql.org/"><img src="https://img.shields.io/badge/postgresql-19-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL 19"></a>
+  <a href="https://nginx.org/"><img src="https://img.shields.io/badge/nginx-1.30-009639?logo=nginx&logoColor=white" alt="nginx 1.30"></a>
+  <a href="https://gunicorn.org/"><img src="https://img.shields.io/badge/gunicorn-27.0-499848?logo=gunicorn&logoColor=white" alt="Gunicorn 27.0"></a>
+  <a href="https://www.docker.com/"><img src="https://img.shields.io/badge/docker-compose-2496ED?logo=docker&logoColor=white" alt="Docker Compose"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license"></a>
 </p>
 
@@ -26,6 +30,16 @@ Create **types** such as Salary, Groceries or ETF, each inside one of four fixed
 | Month page | All transactions | Light theme |
 | --- | --- | --- |
 | ![Month page](docs/screenshots/month.png) | ![All transactions](docs/screenshots/transactions.png) | ![Light theme](docs/screenshots/month-light.png) |
+
+## Technology Stack
+
+- [Python](https://www.python.org/) and [Django](https://www.djangoproject.com/) power the application.
+- [Bootstrap](https://getbootstrap.com/) provides the responsive UI.
+- [PostgreSQL](https://www.postgresql.org/) stores application data.
+- [Gunicorn](https://gunicorn.org/) serves Django; [nginx](https://nginx.org/) handles incoming requests and serves static and media files.
+- [Docker](https://www.docker.com/) and [Docker Compose](https://docs.docker.com/compose/) run the services together.
+
+See the [architecture overview](docs/architecture/overview.md) for how the services fit together.
 
 ## Quick Start
 

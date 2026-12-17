@@ -22,6 +22,9 @@ How the code is organized and the conventions new code should follow. For the wo
 | Piece | File | What it does |
 | --- | --- | --- |
 | `TimeStampMixin` | `apps/common/models.py` | Abstract model adding `created_at` and `updated_at` |
+| `OwnedMixin` | `apps/common/models.py` | Abstract model adding a required user owner |
+| `OwnedFormMixin` | `apps/common/forms.py` | Sets the owner before model validation |
+| `OwnerQuerysetMixin`, `OwnerFormMixin` | `apps/common/mixins.py` | Scope views and supply the current user to forms |
 | `BootstrapFormMixin` | `apps/common/forms.py` | Adds `form-control` or `form-select` to every widget |
 | `DisabledFieldsMixin` | `apps/common/forms.py` | Disables every field; turns a model form into a read-only delete form |
 | `DeleteFormInstanceMixin` | `apps/common/mixins.py` | Passes `instance=self.object` to a `DeleteView` form |

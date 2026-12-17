@@ -16,9 +16,9 @@ Amounts are always positive. A 50 € grocery bill and a 50 € salary are both 
 
 ## First Steps
 
-Every step below starts from a link in the navbar or on the home page.
+Register from the login page and sign in first. Each account has its own types, tags and transactions. Every step below starts from a link in the navbar or on the home page.
 
-1. **Choose or create a type.** A new database includes `Salary` and `Groceries`. Open **Types** to use them or add a different type, such as `Freelance`.
+1. **Create a type.** Open **Types** and add a type such as `Freelance` or `Groceries`.
 2. **Create a tag (optional).** Open **Tags**, then add one. Type `Summer Trip` and it is saved as `summer-trip`.
 3. **Add a transaction.** Click **Add transaction**, pick a type, enter an amount and a date, and optionally select tags with Ctrl+click (Cmd+click on Mac). After saving you land on that transaction's month.
 4. **Review the month.** Use **This month** on the home page, then Previous / Next to move between months.
@@ -67,7 +67,7 @@ Mistakes are caught on the server and shown next to the field:
 
 - the amount must be at least 0.01 and have at most two decimals;
 - the date cannot be in the future;
-- a type name must be 2-40 characters and unique within its category, ignoring letter case;
+- a type name must be 2-40 characters and unique within your category, ignoring letter case;
 - a tag name may only use letters, digits and single hyphens;
 - in the filters, the start date must be on or before the end date.
 

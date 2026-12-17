@@ -1,12 +1,18 @@
 from datetime import date
 from typing import Any
 
+from django.db.models import QuerySet
 from django.http import HttpRequest, HttpResponseRedirect
 from django.shortcuts import redirect
-from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
+from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
 from apps.categories.models import Type
-from apps.common.mixins import DeleteFormInstanceMixin, MonthMixin
+from apps.common.mixins import (
+    MonthMixin,
+    OwnerDeleteView,
+    OwnerFormMixin,
+    OwnerQuerysetMixin,
+)
 from apps.transactions.choices import TransactionPageSize
 from apps.transactions.forms import TransactionDeleteForm, TransactionFilterForm, TransactionForm
 from apps.transactions.mixins import TransactionMonthRedirectMixin
@@ -19,13 +25,14 @@ def current_month(request: HttpRequest) -> HttpResponseRedirect:
     return redirect("transactions:month", year=today.year, month=today.month)
 
 
-class MonthTransactionsView(MonthMixin, ListView):
+class MonthTransactionsView(MonthMixin, OwnerQuerysetMixin, ListView):
+    object_list: TransactionQuerySet
     model = Transaction
     template_name = "transactions/transaction_month.html"
     context_object_name = "transactions"
 
     def get_queryset(self) -> TransactionQuerySet:
-        return Transaction.objects.for_month(
+        return super().get_queryset().for_month(
             self.month_start.year,
             self.month_start.month,
         ).with_related()
@@ -36,14 +43,15 @@ class MonthTransactionsView(MonthMixin, ListView):
         return context
 
 
-class TransactionListView(ListView):
+class TransactionListView(OwnerQuerysetMixin, ListView):
+    object_list: TransactionQuerySet
     model = Transaction
     paginate_by = 10
     context_object_name = "transactions"
 
-    def get_paginate_by(self, queryset: TransactionQuerySet) -> int:
+    def get_paginate_by(self, queryset: QuerySet) -> int:
         per_page = self.filter_form.cleaned_data.get("per_page")
-        if per_page in TransactionPageSize.values:
+        if isinstance(per_page, int) and per_page in TransactionPageSize.values:
             return per_page
         return TransactionPageSize.TEN
 
@@ -51,8 +59,8 @@ class TransactionListView(ListView):
         data = self.request.GET.copy()
         if not data.get("per_page"):
             data["per_page"] = str(TransactionPageSize.TEN)
-        self.filter_form = TransactionFilterForm(data)
-        queryset = Transaction.objects.with_related()
+        self.filter_form = TransactionFilterForm(data, owner=self.owner)
+        queryset = super().get_queryset().with_related()
         if not self.filter_form.is_valid():
             return queryset
         cleaned = self.filter_form.cleaned_data
@@ -71,25 +79,30 @@ class TransactionListView(ListView):
         return context
 
 
-class TransactionCreateView(TransactionMonthRedirectMixin, CreateView):
+class TransactionCreateView(TransactionMonthRedirectMixin, OwnerFormMixin, CreateView):
     model = Transaction
     form_class = TransactionForm
 
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
         context = super().get_context_data(**kwargs)
-        context["has_types"] = Type.objects.exists()
+        context["has_types"] = Type.objects.filter(owner=self.owner).exists()
         return context
 
 
-class TransactionUpdateView(TransactionMonthRedirectMixin, UpdateView):
+class TransactionUpdateView(
+    TransactionMonthRedirectMixin, OwnerQuerysetMixin, OwnerFormMixin, UpdateView
+):
     model = Transaction
     form_class = TransactionForm
 
 
-class TransactionDetailView(DetailView):
-    queryset = Transaction.objects.with_related()
+class TransactionDetailView(OwnerQuerysetMixin, DetailView):
+    model = Transaction
+
+    def get_queryset(self) -> TransactionQuerySet:
+        return super().get_queryset().with_related()
 
 
-class TransactionDeleteView(TransactionMonthRedirectMixin, DeleteFormInstanceMixin, DeleteView):
+class TransactionDeleteView(TransactionMonthRedirectMixin, OwnerDeleteView[Transaction]):
     model = Transaction
     form_class = TransactionDeleteForm

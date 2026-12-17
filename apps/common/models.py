@@ -1,3 +1,6 @@
+from typing import TYPE_CHECKING
+
+from django.conf import settings
 from django.db import models
 
 
@@ -9,6 +12,15 @@ class TimeStampMixin(models.Model):
         abstract = True
 
 
-class SeedFile(models.Model):
-    name = models.CharField(max_length=255, unique=True)
-    applied_at = models.DateTimeField(auto_now_add=True)
+class OwnedMixin(models.Model):
+    if TYPE_CHECKING:
+        owner_id: int | None
+
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="+",
+    )
+
+    class Meta:
+        abstract = True

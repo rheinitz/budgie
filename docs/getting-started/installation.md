@@ -37,7 +37,7 @@ The last file provides values such as host ports, allowed hosts, debug mode and 
 
 Open <http://127.0.0.1:8080/> or use the nginx port you configured. Startup waits for PostgreSQL, runs migrations and SQL seeds, collects static files, and starts Gunicorn. The first run may take longer while images are built.
 
-A new database has example types and tags but no transactions. See the [User Guide](user-guide.md) for a first walk through.
+A new account starts with no types, tags or transactions. See the [User Guide](user-guide.md) for a first walk through.
 
 ## Common Commands
 
@@ -65,7 +65,9 @@ Use `./forge.sh stop` to stop containers without removing them and `./forge.sh s
 
 PostgreSQL, collected static files and media use named volumes. Development and production use different Compose project names and therefore different volumes. Stopping or rebuilding containers does not reset those volumes.
 
-SQL seed files are in `docker/postgres/seed/`. Each filename is applied once per database after migrations. Editing an applied file does not run it again, and deleting a seeded record does not restore it on restart. Add a new numbered SQL file for new defaults or corrections; it is applied on the next web startup or by `./forge.sh manage seed` while the stack is running.
+SQL seed files are in `docker/postgres/seed/`. An empty directory is allowed. Each filename is applied once per database after migrations. Editing an applied file does not run it again, and deleting a seeded record does not restore it on restart. Budget types and tags belong to individual users and are not seeded globally.
+
+The ownership migration requires an empty budget and stops without deleting data if types, tags or transactions already exist. Back up any existing data and plan its migration to the intended owners before upgrading; do not reset a database volume to work around this without deliberately choosing to discard its data.
 
 The PostgreSQL image uses `POSTGRES_PASSWORD` when initializing a new data volume. Changing it in `.env.local` later does not change the password already stored in an existing database; update the database credentials deliberately before changing the setting.
 

@@ -59,7 +59,7 @@ For a local demo, you can use the copied `.env.local` unchanged and start the st
 
 The example secrets are public and insecure. Replace them before using real data or deploying the app; see the [installation guide](docs/getting-started/installation.md) for existing database volumes.
 
-Open <http://127.0.0.1:8080/>. The first startup adds example types and tags. If PostgreSQL port 5432 is already in use, change `POSTGRES_HOST_PORT` in `env/dev/.env` before starting. See the [installation guide](docs/getting-started/installation.md) for configuration and troubleshooting, and the [user guide](docs/getting-started/user-guide.md) for a first walk through.
+Open <http://127.0.0.1:8080/>, register via the login page, and create your first type. Each account has its own budget. If PostgreSQL port 5432 is already in use, change `POSTGRES_HOST_PORT` in `env/dev/.env` before starting. See the [installation guide](docs/getting-started/installation.md) for configuration and troubleshooting, and the [user guide](docs/getting-started/user-guide.md) for a first walk through.
 
 ## Documentation
 

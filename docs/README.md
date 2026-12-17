@@ -26,7 +26,7 @@ Start with the [project README](../README.md) for a quick look. These pages go d
 
 ## Screenshots
 
-All images live in [`screenshots/`](screenshots/). They were taken with sample transactions entered for the demo; a fresh database has example types and tags but no transactions.
+All images live in [`screenshots/`](screenshots/). They were taken with sample budget records entered for the demo; a fresh account starts with no types, tags or transactions.
 
 | | |
 | --- | --- |

@@ -6,14 +6,17 @@
 
 ```mermaid
 erDiagram
+    USER ||--o{ TYPE : "owns"
+    USER ||--o{ TAG : "owns"
+    USER ||--o{ TRANSACTION : "owns"
     TYPE ||--o{ TRANSACTION : "has"
     TAG }o--o{ TRANSACTION : "labels"
     TYPE {
         string category "income, expense, savings or investments"
-        string name "2-40 chars, unique per category"
+        string name "2-40 chars, unique per owner and category"
     }
     TAG {
-        string name "unique, lowercase slug"
+        string name "unique per owner, lowercase slug"
         string color "Bootstrap color"
     }
     TRANSACTION {
@@ -25,6 +28,7 @@ erDiagram
 
 - **Transaction to Type** is many-to-one with `on_delete=RESTRICT`: a type that still has transactions cannot be deleted.
 - **Transaction to Tag** is many-to-many and optional. Deleting a tag removes only the links.
+- Each budget record belongs to a user; deleting the user deletes their budget. Forms only offer that user's types and tags.
 - All three models inherit `created_at` and `updated_at` from the abstract `TimeStampMixin` in `apps/common/models.py`.
 
 ## Category
@@ -40,7 +44,7 @@ erDiagram
 | `category` | One of the four categories |
 | `name` | 2-40 characters |
 
-- `Meta.unique_together = [("category", "name")]` keeps names unique per category in the database.
+- `Meta.unique_together = [("owner", "category", "name")]` keeps names unique per owner and category in the database.
 - `clean()` also rejects the same name in a different letter case, such as `groceries` next to `Groceries`.
 - `__str__` returns, for example, `Expense - Groceries`, which is what the transaction form's dropdown shows.
 - `category_choice` returns the `Category` member, so templates can use its label and badge color.
@@ -51,7 +55,7 @@ erDiagram
 
 | Field | Rules |
 | --- | --- |
-| `name` | Unique, 2-30 characters, pattern `^[a-z0-9]+(?:-[a-z0-9]+)*$` |
+| `name` | Unique per owner, 2-30 characters, pattern `^[a-z0-9]+(?:-[a-z0-9]+)*$` |
 | `color` | One of the `TagColor` choices, default `secondary` |
 
 `TagForm` normalizes the input before the model validates it: `Summer Trip` becomes `summer-trip`.

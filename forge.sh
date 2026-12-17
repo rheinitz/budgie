@@ -45,6 +45,7 @@ COMMANDS:
   ps [args]         List services
   logs [args]       Show service logs
   exec [args]       Run a command in a service
+  run [args]        Run a one-off service command
   psql [args]       Run psql in the postgres service
   manage [args]     Run a Django management command
   shell [service]   Open a shell in a service (default: web)
@@ -98,7 +99,7 @@ parse_arguments() {
 
     case "${COMMAND}" in
         -h|--help) COMMAND="help" ;;
-        help|config|up|down|start|stop|restart|build|rebuild|ps|logs|exec|psql|manage|shell) ;;
+        help|config|up|down|start|stop|restart|build|rebuild|ps|logs|exec|run|psql|manage|shell) ;;
         *)
             usage >&2
             error "Unknown command: ${COMMAND}"
@@ -224,7 +225,7 @@ main() {
     check_prerequisites || return 5
 
     case "${COMMAND}" in
-        config|up|down|start|stop|restart|build|ps|logs|exec)
+        config|up|down|start|stop|restart|build|ps|logs|exec|run)
             compose "${COMMAND}" "${COMMAND_ARGS[@]}" || return 6
             ;;
         rebuild)

@@ -43,3 +43,21 @@ class ProfileForm(BootstrapFormMixin, forms.ModelForm):
 
 class ChangePasswordForm(BootstrapFormMixin, PasswordChangeForm):
     pass
+
+
+class AccountDeleteForm(BootstrapFormMixin, forms.Form):
+    password = forms.CharField(
+        label="Current password",
+        strip=False,
+        widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}),
+    )
+
+    def __init__(self, *args, user, **kwargs):
+        self.user = user
+        super().__init__(*args, **kwargs)
+
+    def clean_password(self):
+        password = self.cleaned_data["password"]
+        if not self.user.check_password(password):
+            raise forms.ValidationError("The password is incorrect.")
+        return password

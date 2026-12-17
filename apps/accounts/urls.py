@@ -2,6 +2,7 @@ from django.contrib.auth.views import LogoutView
 from django.urls import path
 
 from apps.accounts.views import (
+    AccountDeleteView,
     LoginView,
     PasswordChangeView,
     ProfileDetailView,
@@ -18,4 +19,5 @@ urlpatterns = [
     path("profile/", ProfileDetailView.as_view(), name="profile"),
     path("profile/edit/", ProfileUpdateView.as_view(), name="profile_edit"),
     path("password/change/", PasswordChangeView.as_view(), name="password_change"),
+    path("delete/", AccountDeleteView.as_view(), name="delete"),
 ]

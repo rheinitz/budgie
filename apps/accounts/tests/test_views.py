@@ -2,6 +2,7 @@ from io import BytesIO
 from tempfile import TemporaryDirectory
 
 from django.contrib.auth.models import Group
+from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, TransactionTestCase, modify_settings, override_settings
 from django.urls import reverse
@@ -11,6 +12,7 @@ from apps.accounts.models import Profile, User
 from apps.accounts.roles import Role
 from apps.categories.models import Type
 from apps.tags.models import Tag
+from apps.transactions.models import Transaction
 
 PASSWORD = "a long and unusual passphrase"
 
@@ -390,6 +392,133 @@ class PasswordChangeTests(TestCase):
         self.assertEqual(response.status_code, 403)
         self.user.refresh_from_db()
         self.assertTrue(self.user.check_password(PASSWORD))
+
+
+class AccountDeleteTests(TransactionTestCase):
+    def setUp(self):
+        media = TemporaryDirectory()
+        self.addCleanup(media.cleanup)
+        settings = override_settings(MEDIA_ROOT=media.name)
+        settings.enable()
+        self.addCleanup(settings.disable)
+        self.user = User.objects.create_user("member@example.com", PASSWORD)
+        self.profile = Profile.objects.get(user=self.user)
+        self.profile.avatar.save("avatar.png", ContentFile(b"avatar"))
+        self.avatar_name = self.profile.avatar.name
+        self.storage = self.profile.avatar.storage
+        self.client.force_login(self.user)
+        self.url = reverse("accounts:delete")
+
+    def test_deletes_own_account_and_related_data_only(self):
+        other = User.objects.create_user("other@example.com", PASSWORD)
+        own_type = Type.objects.filter(owner=self.user).earliest("pk")
+        own_tag = Tag.objects.filter(owner=self.user).earliest("pk")
+        other_type = Type.objects.filter(owner=other).earliest("pk")
+        other_tag = Tag.objects.filter(owner=other).earliest("pk")
+        own_transaction = Transaction.objects.create(
+            owner=self.user, type=own_type, amount="12.00"
+        )
+        own_transaction.tags.add(own_tag)
+        other_transaction = Transaction.objects.create(
+            owner=other, type=other_type, amount="23.00"
+        )
+        other_transaction.tags.add(other_tag)
+        user_id = self.user.pk
+        other_id = other.pk
+
+        self.assertContains(self.client.get(reverse("common:home")), self.url)
+        self.assertContains(self.client.get(self.url), "permanently deleted")
+        response = self.client.post(
+            self.url,
+            {"password": PASSWORD, "user": other_id},
+            follow=True,
+        )
+
+        self.assertRedirects(response, reverse("common:home"))
+        self.assertContains(response, "Your account was deleted.")
+        self.assertNotIn("_auth_user_id", self.client.session)
+        self.assertFalse(User.objects.filter(pk=user_id).exists())
+        self.assertFalse(Profile.objects.filter(user_id=user_id).exists())
+        self.assertFalse(Type.objects.filter(owner_id=user_id).exists())
+        self.assertFalse(Tag.objects.filter(owner_id=user_id).exists())
+        self.assertFalse(Transaction.objects.filter(owner_id=user_id).exists())
+        self.assertFalse(self.storage.exists(self.avatar_name))
+        self.assertTrue(User.objects.filter(pk=other_id).exists())
+        self.assertTrue(Profile.objects.filter(user_id=other_id).exists())
+        self.assertTrue(Type.objects.filter(pk=other_type.pk).exists())
+        self.assertTrue(Tag.objects.filter(pk=other_tag.pk).exists())
+        self.assertTrue(Transaction.objects.filter(pk=other_transaction.pk).exists())
+        self.assertTrue(other_transaction.tags.filter(pk=other_tag.pk).exists())
+
+    def test_incorrect_password_keeps_account_and_session(self):
+        own_type = Type.objects.filter(owner=self.user).earliest("pk")
+        own_tag = Tag.objects.filter(owner=self.user).earliest("pk")
+        own_transaction = Transaction.objects.create(
+            owner=self.user, type=own_type, amount="12.00"
+        )
+        response = self.client.post(self.url, {"password": "incorrect"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("password", response.context["form"].errors)
+        self.assertTrue(User.objects.filter(pk=self.user.pk).exists())
+        self.assertTrue(Profile.objects.filter(user=self.user).exists())
+        self.assertTrue(Type.objects.filter(pk=own_type.pk).exists())
+        self.assertTrue(Tag.objects.filter(pk=own_tag.pk).exists())
+        self.assertTrue(Transaction.objects.filter(pk=own_transaction.pk).exists())
+        self.assertTrue(self.storage.exists(self.avatar_name))
+        self.assertEqual(int(self.client.session["_auth_user_id"]), self.user.pk)
+
+    def test_password_whitespace_is_preserved(self):
+        password = f" {PASSWORD} "
+        self.user.set_password(password)
+        self.user.save(update_fields=["password"])
+        self.client.force_login(self.user)
+        user_id = self.user.pk
+
+        response = self.client.post(self.url, {"password": password})
+
+        self.assertRedirects(response, reverse("common:home"))
+        self.assertFalse(User.objects.filter(pk=user_id).exists())
+
+    def test_read_only_and_staff_cannot_delete_account(self):
+        cases = [
+            (Role.READ_ONLY_MEMBERS, False, False),
+            (Role.MEMBERS, True, False),
+            (Role.MEMBERS, True, True),
+        ]
+        for role, staff, superuser in cases:
+            with self.subTest(role=role, staff=staff, superuser=superuser):
+                self.user.groups.set([Group.objects.get(name=role)])
+                self.user.is_staff = staff
+                self.user.is_superuser = superuser
+                self.user.save(update_fields=["is_staff", "is_superuser"])
+                self.client.force_login(self.user)
+
+                self.assertNotContains(self.client.get(reverse("common:home")), self.url)
+                self.assertEqual(self.client.get(self.url).status_code, 403)
+                self.assertEqual(
+                    self.client.post(self.url, {"password": PASSWORD}).status_code,
+                    403,
+                )
+                self.assertTrue(User.objects.filter(pk=self.user.pk).exists())
+
+    def test_anonymous_users_are_redirected_to_login(self):
+        self.client.logout()
+        for response in (self.client.get(self.url), self.client.post(self.url)):
+            self.assertRedirects(
+                response,
+                f'{reverse("accounts:login")}?next={self.url}',
+                fetch_redirect_response=False,
+            )
+
+    def test_delete_requires_csrf(self):
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.user)
+
+        response = client.post(self.url, {"password": PASSWORD})
+
+        self.assertEqual(response.status_code, 403)
+        self.assertTrue(User.objects.filter(pk=self.user.pk).exists())
 
 
 class AvatarViewTests(TransactionTestCase):

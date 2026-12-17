@@ -1,14 +1,20 @@
 from django.contrib import messages
-from django.contrib.auth import login
+from django.contrib.auth import login, logout
 # Pylance's bundled Django stubs omit this decorator.
 from django.contrib.auth.decorators import login_not_required  # pyright: ignore[reportAttributeAccessIssue]
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.urls import reverse, reverse_lazy
 from django.utils.decorators import method_decorator
-from django.views.generic import CreateView, DetailView, UpdateView
+from django.views.generic import CreateView, DetailView, FormView, UpdateView
 
-from apps.accounts.forms import ChangePasswordForm, LoginForm, ProfileForm, RegisterForm
+from apps.accounts.forms import (
+    AccountDeleteForm,
+    ChangePasswordForm,
+    LoginForm,
+    ProfileForm,
+    RegisterForm,
+)
 from apps.accounts.mixins import AnonymousRequiredMixin, CurrentProfileMixin
 
 
@@ -58,3 +64,25 @@ class PasswordChangeView(auth_views.PasswordChangeView):
         response = super().form_valid(form)
         messages.success(self.request, "Your password was changed.")
         return response
+
+
+class AccountDeleteView(PermissionRequiredMixin, FormView):
+    permission_required = "accounts.delete_own_account"
+    form_class = AccountDeleteForm
+    template_name = "accounts/account_confirm_delete.html"
+    success_url = reverse_lazy("common:home")
+
+    def has_permission(self):
+        return not self.request.user.is_staff and super().has_permission()
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["user"] = self.request.user
+        return kwargs
+
+    def form_valid(self, form):
+        user = self.request.user
+        logout(self.request)
+        user.delete()
+        messages.success(self.request, "Your account was deleted.")
+        return super().form_valid(form)

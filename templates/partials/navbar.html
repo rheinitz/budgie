@@ -138,6 +138,16 @@
                                 <li>
                                     <hr class="dropdown-divider">
                                 </li>
+                                {% if perms.accounts.delete_own_account and not user.is_staff %}
+                                    <li>
+                                        <a
+                                            class="dropdown-item text-danger"
+                                            href="{% url 'accounts:delete' %}"
+                                        >
+                                            Delete account
+                                        </a>
+                                    </li>
+                                {% endif %}
                                 <li>
                                     <form method="post" action="{% url 'accounts:logout' %}">
                                         {% csrf_token %}

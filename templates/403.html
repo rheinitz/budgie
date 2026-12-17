@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block title %}Permission denied{% endblock %}
+
+{% block content %}
+    <section class="hero text-center">
+        <p class="hero-kicker">Error 403</p>
+        <h1 class="hero-title glitch">403</h1>
+        <p class="hero-lead mx-auto">You don't have permission to access this page.</p>
+        <a class="btn btn-primary" href="{% url 'common:home' %}">Back to home</a>
+    </section>
+{% endblock %}

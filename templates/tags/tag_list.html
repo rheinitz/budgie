@@ -5,7 +5,9 @@
 {% block content %}
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <h1 class="mb-0">Tags</h1>
-        <a class="btn btn-outline-secondary" href="{% url 'tags:add' %}">Add tag</a>
+        {% if perms.tags.add_tag %}
+            <a class="btn btn-outline-secondary" href="{% url 'tags:add' %}">Add tag</a>
+        {% endif %}
     </div>
     <section class="card page-card table-panel">
         <div class="table-responsive">
@@ -14,7 +16,9 @@
                     <tr>
                         <th>Tag</th>
                         <th>Color</th>
-                        <th>Transactions</th>
+                        {% if perms.transactions.view_transaction %}
+                            <th>Transactions</th>
+                        {% endif %}
                         <th></th>
                     </tr>
                 </thead>
@@ -25,17 +29,27 @@
                                 {% include "partials/tag_badges.html" %}
                             </td>
                             <td>{{ tag.get_color_display }}</td>
-                            <td class="amount">{{ tag.transaction_count }}</td>
+                            {% if perms.transactions.view_transaction %}
+                                <td class="amount">{{ tag.transaction_count }}</td>
+                            {% endif %}
                             <td class="text-end text-nowrap">
-                                <a class="me-2" href="{% url 'tags:edit' tag.pk %}">Edit</a>
-                                <a href="{% url 'tags:delete' tag.pk %}">Delete</a>
+                                {% if perms.tags.change_tag %}
+                                    <a class="me-2" href="{% url 'tags:edit' tag.pk %}">Edit</a>
+                                {% endif %}
+                                {% if perms.tags.delete_tag %}
+                                    <a href="{% url 'tags:delete' tag.pk %}">Delete</a>
+                                {% endif %}
                             </td>
                         </tr>
                     {% empty %}
                         <tr>
-                            <td colspan="4">
-                                {% url 'tags:add' as add_url %}
-                                {% include "partials/empty_state.html" with message="No tags yet." link_url=add_url link_label="Add a tag" %}
+                            <td colspan="{% if perms.transactions.view_transaction %}4{% else %}3{% endif %}">
+                                {% if perms.tags.add_tag %}
+                                    {% url 'tags:add' as add_url %}
+                                    {% include "partials/empty_state.html" with message="No tags yet." link_url=add_url link_label="Add a tag" %}
+                                {% else %}
+                                    {% include "partials/empty_state.html" with message="No tags yet." %}
+                                {% endif %}
                             </td>
                         </tr>
                     {% endfor %}

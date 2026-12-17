@@ -19,21 +19,29 @@
                 <dd>{{ tag.created_at|date:"d M Y, H:i" }}</dd>
                 <dt>Updated</dt>
                 <dd>{{ tag.updated_at|date:"d M Y, H:i" }}</dd>
-                <dt>Total cost</dt>
-                <dd class="amount text-danger fs-4">{{ totals.expenses|money }}</dd>
+                {% if perms.transactions.view_transaction %}
+                    <dt>Total cost</dt>
+                    <dd class="amount text-danger fs-4">{{ totals.expenses|money }}</dd>
+                {% endif %}
             </dl>
         </div>
     </section>
-    {% totals_cards totals %}
-    {% if transactions %}
-        {% include "partials/transactions_table.html" %}
-    {% else %}
-        <div class="mb-3">
-            {% include "partials/empty_state.html" with message="No transactions use this tag." %}
-        </div>
+    {% if perms.transactions.view_transaction %}
+        {% totals_cards totals %}
+        {% if transactions %}
+            {% include "partials/transactions_table.html" %}
+        {% else %}
+            <div class="mb-3">
+                {% include "partials/empty_state.html" with message="No transactions use this tag." %}
+            </div>
+        {% endif %}
     {% endif %}
     <div class="d-flex flex-wrap align-items-center gap-2">
-        <a class="btn btn-primary" href="{% url 'tags:edit' tag.pk %}">Edit</a>
-        <a class="btn btn-outline-danger" href="{% url 'tags:delete' tag.pk %}">Delete</a>
+        {% if perms.tags.change_tag %}
+            <a class="btn btn-primary" href="{% url 'tags:edit' tag.pk %}">Edit</a>
+        {% endif %}
+        {% if perms.tags.delete_tag %}
+            <a class="btn btn-outline-danger" href="{% url 'tags:delete' tag.pk %}">Delete</a>
+        {% endif %}
     </div>
 {% endblock %}

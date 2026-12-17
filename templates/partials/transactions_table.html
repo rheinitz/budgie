@@ -16,16 +16,26 @@
             <tbody>
                 {% for transaction in transactions %}
                     <tr>
-                        <td class="text-nowrap"><a href="{{ transaction.get_absolute_url }}">{{ transaction.date|date:"d M Y" }}</a></td>
+                        <td class="text-nowrap">
+                            <a href="{{ transaction.get_absolute_url }}">{{ transaction.date|date:"d M Y" }}</a>
+                        </td>
                         <td>
                             <span class="badge text-bg-{{ transaction.category.badge_color }}">{{ transaction.category.label }}</span>
                         </td>
                         <td>
-                            <a href="{{ transaction.type.get_absolute_url }}">{{ transaction.type.name }}</a>
+                            {% if perms.categories.view_type %}
+                                <a href="{{ transaction.type.get_absolute_url }}">{{ transaction.type.name }}</a>
+                            {% else %}
+                                {{ transaction.type.name }}
+                            {% endif %}
                         </td>
                         <td>{{ transaction.description|truncatechars:40|default:"-" }}</td>
-                        <td>{% include "partials/tag_badges.html" with tags=transaction.tags.all %}</td>
-                        <td class="text-end text-nowrap amount text-{{ transaction.category.badge_color }}">{{ transaction.amount|money }}</td>
+                        <td>
+                            {% include "partials/tag_badges.html" with tags=transaction.tags.all %}
+                        </td>
+                        <td class="text-end text-nowrap amount text-{{ transaction.category.badge_color }}">
+                            {{ transaction.amount|money }}
+                        </td>
                     </tr>
                 {% endfor %}
             </tbody>

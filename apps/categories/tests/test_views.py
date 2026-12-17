@@ -32,6 +32,17 @@ class TypeViewTests(TestCase):
         self.assertContains(response, "Bob type")
         self.assertNotContains(response, "Alice type")
 
+    def test_detail_markup_balances_containers_with_and_without_transactions(self):
+        empty_type = Type.objects.get(owner=self.bob, name="Groceries")
+        for budget_type in (self.bob_type, empty_type):
+            with self.subTest(budget_type=budget_type.name):
+                response = self.client.get(
+                    reverse("types:detail", args=[budget_type.pk])
+                )
+                html = response.content.decode()
+
+                self.assertEqual(html.count("<div"), html.count("</div>"))
+
     def test_pages_for_another_users_type_return_404(self):
         for action in ("detail", "edit", "delete"):
             with self.subTest(action=action):

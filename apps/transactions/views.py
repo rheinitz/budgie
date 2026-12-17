@@ -1,6 +1,8 @@
 from datetime import date
 from typing import Any
 
+from django.contrib.auth.decorators import permission_required
+from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.db.models import QuerySet
 from django.http import HttpRequest, HttpResponseRedirect
 from django.shortcuts import redirect
@@ -20,12 +22,16 @@ from apps.transactions.models import Transaction
 from apps.transactions.querysets import TransactionQuerySet
 
 
+@permission_required("transactions.view_transaction", raise_exception=True)
 def current_month(request: HttpRequest) -> HttpResponseRedirect:
     today = date.today()
     return redirect("transactions:month", year=today.year, month=today.month)
 
 
-class MonthTransactionsView(MonthMixin, OwnerQuerysetMixin, ListView):
+class MonthTransactionsView(
+    PermissionRequiredMixin, MonthMixin, OwnerQuerysetMixin, ListView
+):
+    permission_required = "transactions.view_transaction"
     object_list: TransactionQuerySet
     model = Transaction
     template_name = "transactions/transaction_month.html"
@@ -43,7 +49,8 @@ class MonthTransactionsView(MonthMixin, OwnerQuerysetMixin, ListView):
         return context
 
 
-class TransactionListView(OwnerQuerysetMixin, ListView):
+class TransactionListView(PermissionRequiredMixin, OwnerQuerysetMixin, ListView):
+    permission_required = "transactions.view_transaction"
     object_list: TransactionQuerySet
     model = Transaction
     paginate_by = 10
@@ -79,7 +86,10 @@ class TransactionListView(OwnerQuerysetMixin, ListView):
         return context
 
 
-class TransactionCreateView(TransactionMonthRedirectMixin, OwnerFormMixin, CreateView):
+class TransactionCreateView(
+    PermissionRequiredMixin, TransactionMonthRedirectMixin, OwnerFormMixin, CreateView
+):
+    permission_required = "transactions.add_transaction"
     model = Transaction
     form_class = TransactionForm
 
@@ -90,19 +100,28 @@ class TransactionCreateView(TransactionMonthRedirectMixin, OwnerFormMixin, Creat
 
 
 class TransactionUpdateView(
-    TransactionMonthRedirectMixin, OwnerQuerysetMixin, OwnerFormMixin, UpdateView
+    PermissionRequiredMixin,
+    TransactionMonthRedirectMixin,
+    OwnerQuerysetMixin,
+    OwnerFormMixin,
+    UpdateView,
 ):
+    permission_required = "transactions.change_transaction"
     model = Transaction
     form_class = TransactionForm
 
 
-class TransactionDetailView(OwnerQuerysetMixin, DetailView):
+class TransactionDetailView(PermissionRequiredMixin, OwnerQuerysetMixin, DetailView):
+    permission_required = "transactions.view_transaction"
     model = Transaction
 
     def get_queryset(self) -> TransactionQuerySet:
         return super().get_queryset().with_related()
 
 
-class TransactionDeleteView(TransactionMonthRedirectMixin, OwnerDeleteView[Transaction]):
+class TransactionDeleteView(
+    PermissionRequiredMixin, TransactionMonthRedirectMixin, OwnerDeleteView[Transaction]
+):
+    permission_required = "transactions.delete_transaction"
     model = Transaction
     form_class = TransactionDeleteForm

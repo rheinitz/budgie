@@ -13,17 +13,21 @@
                             <h2 class="h5 mb-0">
                                 <span class="badge text-bg-{{ category.badge_color }}">{{ category.label }}</span>
                             </h2>
-                            {% url 'types:add' as add_url %}
-                            <a href="{{ add_url }}?category={{ category.value }}">Add to {{ category.label }}</a>
+                            {% if perms.categories.add_type %}
+                                {% url 'types:add' as add_url %}
+                                <a href="{{ add_url }}?category={{ category.value }}">Add to {{ category.label }}</a>
+                            {% endif %}
                         </div>
                         {% if types %}
                             <ul class="list-unstyled sub-list mb-0">
                                 {% for type in types %}
                                     <li>
                                         <a href="{{ type.get_absolute_url }}">{{ type.name }}</a>
-                                        <span class="text-body-secondary">
-                                            {{ type.transaction_count }} transaction{{ type.transaction_count|pluralize }}
-                                        </span>
+                                        {% if perms.transactions.view_transaction %}
+                                            <span class="text-body-secondary">
+                                                {{ type.transaction_count }} transaction{{ type.transaction_count|pluralize }}
+                                            </span>
+                                        {% endif %}
                                     </li>
                                 {% endfor %}
                             </ul>

@@ -9,8 +9,12 @@
         <p class="hero-lead">One month. Four categories. Nowhere to hide.</p>
         <div class="d-flex flex-wrap gap-2">
             {% if user.is_authenticated %}
-                <a class="btn btn-primary btn-lg" href="{% url 'transactions:add' %}">Add transaction</a>
-                <a class="btn btn-outline-info btn-lg" href="{% url 'transactions:current' %}">This month</a>
+                {% if perms.transactions.add_transaction %}
+                    <a class="btn btn-primary btn-lg" href="{% url 'transactions:add' %}">Add transaction</a>
+                {% endif %}
+                {% if perms.transactions.view_transaction %}
+                    <a class="btn btn-outline-info btn-lg" href="{% url 'transactions:current' %}">This month</a>
+                {% endif %}
             {% else %}
                 <a class="btn btn-primary btn-lg" href="{% url 'accounts:login' %}">Log in</a>
             {% endif %}
@@ -24,7 +28,7 @@
                 <div class="card-body">
                     <span class="step-number">01</span>
                     <p class="step-title">
-                        {% if user.is_authenticated %}
+                        {% if perms.categories.view_type %}
                             <a class="stretched-link text-reset text-decoration-none" href="{% url 'types:list' %}">Create types.</a>
                         {% else %}
                             Create types.
@@ -39,7 +43,7 @@
                 <div class="card-body">
                     <span class="step-number">02</span>
                     <p class="step-title">
-                        {% if user.is_authenticated %}
+                        {% if perms.tags.view_tag %}
                             <a class="stretched-link text-reset text-decoration-none" href="{% url 'tags:list' %}">Create tags (optional).</a>
                         {% else %}
                             Create tags (optional).
@@ -54,7 +58,7 @@
                 <div class="card-body">
                     <span class="step-number">03</span>
                     <p class="step-title">
-                        {% if user.is_authenticated %}
+                        {% if perms.transactions.add_transaction %}
                             <a class="stretched-link text-reset text-decoration-none" href="{% url 'transactions:add' %}">Add transactions.</a>
                         {% else %}
                             Add transactions.
@@ -69,7 +73,7 @@
                 <div class="card-body">
                     <span class="step-number">04</span>
                     <p class="step-title">
-                        {% if user.is_authenticated %}
+                        {% if perms.transactions.view_transaction %}
                             <a class="stretched-link text-reset text-decoration-none" href="{% url 'transactions:current' %}">Review the month.</a>
                         {% else %}
                             Review the month.

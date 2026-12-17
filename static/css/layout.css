@@ -136,6 +136,18 @@ a:not(.btn):not(.badge):hover {
     text-transform: uppercase;
 }
 
+.user-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    object-fit: cover;
+    font-weight: 700;
+}
+
 @media (min-width: 992px) {
     .navbar-cyber .nav-link {
         background-image: linear-gradient(currentColor, currentColor);

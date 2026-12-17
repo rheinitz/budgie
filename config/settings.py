@@ -66,6 +66,9 @@ LOCAL_APPS = [
 INSTALLED_APPS = THIRD_PARTY_APPS + DJANGO_APPS + LOCAL_APPS
 
 AUTH_USER_MODEL = "accounts.User"
+LOGIN_URL = "accounts:login"
+LOGIN_REDIRECT_URL = "transactions:current"
+LOGOUT_REDIRECT_URL = "common:home"
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",

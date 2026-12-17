@@ -29,6 +29,33 @@
                     {% if other_theme == "light" %}Light mode{% else %}Dark mode{% endif %}
                 </a>
                 <a class="btn btn-primary" href="{% url 'transactions:add' %}">Add transaction</a>
+                {% if user.is_authenticated %}
+                    <div class="dropdown">
+                        <button class="btn btn-outline-secondary dropdown-toggle d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="User menu">
+                            {% include "partials/user_avatar.html" with profile=user.profile %}
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li>
+                                <div class="dropdown-header">
+                                    <div>{{ user.profile.name }}</div>
+                                    <div>{{ user.email }}</div>
+                                </div>
+                            </li>
+                            {% if user.is_staff %}
+                                <li><a class="dropdown-item" href="{% url 'admin:index' %}">Admin</a></li>
+                            {% endif %}
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <form method="post" action="{% url 'accounts:logout' %}">
+                                    {% csrf_token %}
+                                    <button class="dropdown-item" type="submit">Log out</button>
+                                </form>
+                            </li>
+                        </ul>
+                    </div>
+                {% else %}
+                    <a class="btn btn-outline-secondary" href="{% url 'accounts:login' %}">Log in</a>
+                {% endif %}
             </div>
         </div>
     </div>

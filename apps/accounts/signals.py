@@ -3,9 +3,21 @@ from django.db.models.signals import post_save
 from django.dispatch import receiver
 
 from apps.accounts.models import Profile
+from apps.accounts.roles import assign_default_role, sync_role_groups
 
 
 @receiver(post_save, sender=settings.AUTH_USER_MODEL)
 def create_profile(sender, instance, created, raw, using, **kwargs):
     if created and not raw:
         Profile.objects.using(using).create(user_id=instance.pk)
+
+
+@receiver(post_save, sender=settings.AUTH_USER_MODEL)
+def assign_member_role(sender, instance, created, raw, using, **kwargs):
+    if created and not raw and not instance.is_staff and not instance.is_superuser:
+        assign_default_role(instance)
+
+
+def sync_roles_after_migrate(sender, **kwargs):
+    # Accounts is last in INSTALLED_APPS so the other apps' permissions exist.
+    sync_role_groups()

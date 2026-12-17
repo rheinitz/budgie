@@ -40,6 +40,7 @@ class User(AbstractBaseUser, PermissionsMixin):
         ordering = ["email"]
         verbose_name = "user"
         verbose_name_plural = "users"
+        permissions = [("delete_own_account", "Can delete own account")]
         constraints = [
             models.UniqueConstraint(
                 Lower("email"),

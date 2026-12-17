@@ -2,6 +2,7 @@ from django.test import Client, TestCase, modify_settings
 from django.urls import reverse
 
 from apps.accounts.models import Profile, User
+from apps.accounts.roles import Role
 from apps.categories.models import Type
 from apps.tags.models import Tag
 
@@ -136,6 +137,7 @@ class RegistrationTests(TestCase):
         self.assertTrue(user.check_password(PASSWORD))
         self.assertFalse(user.is_staff)
         self.assertTrue(Profile.objects.filter(user=user).exists())
+        self.assertTrue(user.groups.filter(name=Role.MEMBERS).exists())
         self.assertEqual(Type.objects.filter(owner=user).count(), 4)
         self.assertEqual(Tag.objects.filter(owner=user).count(), 2)
         self.assertEqual(int(self.client.session["_auth_user_id"]), user.pk)

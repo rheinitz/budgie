@@ -162,6 +162,10 @@ venv.bak/
 staticfiles/*
 !staticfiles/.gitkeep
 
+# Certificate logs; only the placeholder is tracked.
+logs/*
+!logs/.gitkeep
+
 # Spyder project settings
 .spyderproject
 .spyproject

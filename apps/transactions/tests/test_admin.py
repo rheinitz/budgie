@@ -1,9 +1,11 @@
 from datetime import date
 
+from django.contrib.auth.models import Group, Permission
 from django.test import TestCase
 from django.urls import reverse
 
 from apps.accounts.models import User
+from apps.accounts.roles import Role
 from apps.categories.models import Type
 from apps.tags.models import Tag
 from apps.transactions.models import Transaction
@@ -64,3 +66,37 @@ class BudgetAdminTests(TestCase):
 
                 self.assertNotIn("owner", add.context["adminform"].readonly_fields)
                 self.assertIn("owner", change.context["adminform"].readonly_fields)
+
+    def test_non_superusers_cannot_edit_budget_even_with_model_permissions(self):
+        auditor = User.objects.create_user("auditor@example.com", is_staff=True)
+        auditor.groups.add(Group.objects.get(name=Role.AUDITORS))
+        auditor.user_permissions.add(
+            *Permission.objects.filter(
+                content_type__app_label__in=["categories", "tags", "transactions"],
+                codename__regex=r"^(add|change|delete)_",
+            )
+        )
+        self.client.force_login(auditor)
+
+        for model, obj in (
+            ("categories_type", self.bob_type),
+            ("tags_tag", self.bob_tag),
+            ("transactions_transaction", self.transaction),
+        ):
+            with self.subTest(model=model):
+                change_url = reverse(f"admin:{model}_change", args=[obj.pk])
+                self.assertEqual(
+                    self.client.get(reverse(f"admin:{model}_changelist")).status_code,
+                    200,
+                )
+                self.assertNotContains(self.client.get(change_url), 'name="_save"')
+                self.assertEqual(
+                    self.client.get(reverse(f"admin:{model}_add")).status_code, 403
+                )
+                self.assertEqual(self.client.post(change_url, {}).status_code, 403)
+                self.assertEqual(
+                    self.client.post(
+                        reverse(f"admin:{model}_delete", args=[obj.pk])
+                    ).status_code,
+                    403,
+                )

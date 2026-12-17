@@ -6,7 +6,7 @@ Start with the [project README](../README.md) for a quick look. These pages go d
 
 | Page | What it covers |
 | --- | --- |
-| [Installation](getting-started/installation.md) | Setup on Linux, macOS and Windows, environment variables, the 404 page |
+| [Installation](getting-started/installation.md) | Container setup, configuration and troubleshooting |
 | [User Guide](getting-started/user-guide.md) | A first walk through the app: types, tags, transactions, the month page |
 
 ## Architecture
@@ -26,7 +26,7 @@ Start with the [project README](../README.md) for a quick look. These pages go d
 
 ## Screenshots
 
-All images live in [`screenshots/`](screenshots/). They were taken with sample data entered for the demo; a fresh install starts empty.
+All images live in [`screenshots/`](screenshots/). They were taken with sample transactions entered for the demo; a fresh database has example types and tags but no transactions.
 
 | | |
 | --- | --- |

@@ -7,3 +7,8 @@ class TimeStampMixin(models.Model):
 
     class Meta:
         abstract = True
+
+
+class SeedFile(models.Model):
+    name = models.CharField(max_length=255, unique=True)
+    applied_at = models.DateTimeField(auto_now_add=True)

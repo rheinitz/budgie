@@ -1,0 +1,22 @@
+# Development overlay, applied on top of compose.yml when APP_ENV=dev.
+
+services:
+  postgres:
+    ports:
+      - "127.0.0.1:${POSTGRES_HOST_PORT}:5432"
+
+  web:
+    build:
+      target: dev
+    volumes:
+      - .:/app
+
+  nginx:
+    volumes:
+      - ./static:/usr/share/nginx/html/source/static:ro
+    ports:
+      - "127.0.0.1:${NGINX_HTTP_PORT}:80"
+
+networks:
+  app:
+    internal: false

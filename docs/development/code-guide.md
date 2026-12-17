@@ -89,7 +89,7 @@ Section comments in the CSS use one block style:
 ## Adding a Feature
 
 1. Put the model rules in the model, and query logic in `TransactionQuerySet` if it touches transactions.
-2. Run `python manage.py makemigrations` and commit the migration with the model change.
+2. With the development stack running, run `./forge.sh manage makemigrations` and commit the migration with the model change.
 3. Write the view as a generic CBV, reusing the mixins above.
 4. Add a named route in the app's `urls.py`, and link to it from an existing page so nothing is orphaned.
 5. Extend `base.html` and reuse the partials.

@@ -1,0 +1,2 @@
+ARG POSTGRES_IMAGE=postgres:19-alpine
+FROM ${POSTGRES_IMAGE}

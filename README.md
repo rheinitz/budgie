@@ -1,9 +1,13 @@
 <h1><img src="static/images/favicon.png" alt="" width="48"> BUDGIE</h1>
 
 <p>
-  <img src="https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white" alt="Python 3.12">
-  <img src="https://img.shields.io/badge/django-6.1-092E20?logo=django&logoColor=white" alt="Django 6.1">
-  <img src="https://img.shields.io/badge/bootstrap-5.3-7952B3?logo=bootstrap&logoColor=white" alt="Bootstrap 5.3">
+  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white" alt="Python 3.12"></a>
+  <a href="https://www.djangoproject.com/"><img src="https://img.shields.io/badge/django-6.1-092E20?logo=django&logoColor=white" alt="Django 6.1"></a>
+  <a href="https://getbootstrap.com/"><img src="https://img.shields.io/badge/bootstrap-5.3-7952B3?logo=bootstrap&logoColor=white" alt="Bootstrap 5.3"></a>
+  <a href="https://www.postgresql.org/"><img src="https://img.shields.io/badge/postgresql-19-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL 19"></a>
+  <a href="https://nginx.org/"><img src="https://img.shields.io/badge/nginx-1.30-009639?logo=nginx&logoColor=white" alt="nginx 1.30"></a>
+  <a href="https://gunicorn.org/"><img src="https://img.shields.io/badge/gunicorn-27.0-499848?logo=gunicorn&logoColor=white" alt="Gunicorn 27.0"></a>
+  <a href="https://www.docker.com/"><img src="https://img.shields.io/badge/docker-compose-2496ED?logo=docker&logoColor=white" alt="Docker Compose"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license"></a>
 </p>
 
@@ -27,17 +31,35 @@ Create **types** such as Salary, Groceries or ETF, each inside one of four fixed
 | --- | --- | --- |
 | ![Month page](docs/screenshots/month.png) | ![All transactions](docs/screenshots/transactions.png) | ![Light theme](docs/screenshots/month-light.png) |
 
+## Technology Stack
+
+- [Python](https://www.python.org/) and [Django](https://www.djangoproject.com/) power the application.
+- [Bootstrap](https://getbootstrap.com/) provides the responsive UI.
+- [PostgreSQL](https://www.postgresql.org/) stores application data.
+- [Gunicorn](https://gunicorn.org/) serves Django; [nginx](https://nginx.org/) handles incoming requests and serves static and media files.
+- [Docker](https://www.docker.com/) and [Docker Compose](https://docs.docker.com/compose/) run the services together.
+
+See the [architecture overview](docs/architecture/overview.md) for how the services fit together.
+
 ## Quick Start
 
+Budgie runs with Docker Engine and the Compose plugin. Your user needs access to the Docker daemon.
+
 ```bash
-git clone https://github.com/rheinitz/budgie.git && cd budgie
-python3 -m venv venv && source venv/bin/activate
-pip install -r requirements.txt
-python manage.py migrate
-python manage.py runserver
+git clone https://github.com/rheinitz/budgie.git
+cd budgie
+cp .env.local.example .env.local
 ```
 
-Open <http://127.0.0.1:8000/>. The app needs no `.env` file and starts with an empty database. See the [installation guide](docs/getting-started/installation.md) for Windows, environment variables and the 404 page, and the [user guide](docs/getting-started/user-guide.md) for a first walk through.
+For a local demo, you can use the copied `.env.local` unchanged and start the stack:
+
+```bash
+./forge.sh up --build --wait
+```
+
+The example secrets are public and insecure. Replace them before using real data or deploying the app; see the [installation guide](docs/getting-started/installation.md) for existing database volumes.
+
+Open <http://127.0.0.1:8080/>. The first startup adds example types and tags. If PostgreSQL port 5432 is already in use, change `POSTGRES_HOST_PORT` in `env/dev/.env` before starting. See the [installation guide](docs/getting-started/installation.md) for configuration and troubleshooting, and the [user guide](docs/getting-started/user-guide.md) for a first walk through.
 
 ## Documentation
 

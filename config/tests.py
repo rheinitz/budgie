@@ -1,0 +1,99 @@
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from textwrap import dedent
+from unittest import TestCase
+
+
+class EnvironmentSettingsTests(TestCase):
+    def setUp(self):
+        self.environment = os.environ.copy()
+        self.environment.update(
+            DJANGO_SECRET_KEY="test-key",
+            DJANGO_DEBUG="false",
+            DJANGO_ALLOWED_HOSTS="example.test, localhost",
+            DJANGO_CSRF_TRUSTED_ORIGINS="https://example.test, http://localhost",
+            POSTGRES_DB="test_database",
+            POSTGRES_USER="test_user",
+            POSTGRES_PASSWORD="test_password",
+            POSTGRES_HOST="db.test",
+            POSTGRES_PORT="6543",
+            TIMEZONE="UTC",
+        )
+
+    def test_settings_use_environment_values(self):
+        result = subprocess.run(
+            [
+                sys.executable,
+                "-c",
+                "import json; from config import settings; "
+                "print(json.dumps([settings.DEBUG, settings.ALLOWED_HOSTS, "
+                "settings.CSRF_TRUSTED_ORIGINS, settings.DATABASES['default'], "
+                "settings.TIME_ZONE, str(settings.STATIC_ROOT)]))",
+            ],
+            env=self.environment,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        debug, hosts, origins, database, timezone, static_root = json.loads(result.stdout)
+        self.assertFalse(debug)
+        self.assertEqual(hosts, ["example.test", "localhost"])
+        self.assertEqual(origins, ["https://example.test", "http://localhost"])
+        self.assertEqual(database["ENGINE"], "django.db.backends.postgresql")
+        self.assertEqual(database["NAME"], "test_database")
+        self.assertEqual(database["USER"], "test_user")
+        self.assertEqual(database["PASSWORD"], "test_password")
+        self.assertEqual(database["HOST"], "db.test")
+        self.assertEqual(database["PORT"], "6543")
+        self.assertEqual(timezone, "UTC")
+        self.assertEqual(
+            static_root, str(Path(__file__).resolve().parent.parent / "staticfiles")
+        )
+
+    def test_missing_database_password_fails(self):
+        del self.environment["POSTGRES_PASSWORD"]
+        result = subprocess.run(
+            [sys.executable, "-c", "import config.settings"],
+            env=self.environment,
+            capture_output=True,
+            text=True,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("POSTGRES_PASSWORD", result.stderr)
+
+    def test_debug_template_changes_are_visible(self):
+        self.environment["DJANGO_DEBUG"] = "true"
+        with TemporaryDirectory() as directory:
+            template = Path(directory) / "reload-test.html"
+            template.write_text("before")
+            script = dedent(
+                """
+                import sys
+                from pathlib import Path
+
+                from config import settings
+
+                settings.TEMPLATES[0]["DIRS"].insert(0, Path(sys.argv[1]))
+
+                import django
+                django.setup()
+
+                from django.template.loader import render_to_string
+
+                print(render_to_string("reload-test.html"))
+                Path(sys.argv[1], "reload-test.html").write_text("after")
+                print(render_to_string("reload-test.html"))
+                """
+            )
+            result = subprocess.run(
+                [sys.executable, "-c", script, directory],
+                env=self.environment,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+        self.assertEqual(result.stdout.splitlines(), ["before", "after"])

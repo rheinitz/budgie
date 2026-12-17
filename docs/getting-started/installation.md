@@ -2,72 +2,90 @@
 
 [Docs home](../README.md) · Next: [User Guide](user-guide.md)
 
-Budgie needs Python 3.12 and Git. It uses SQLite, so there is no database server to install. Bootstrap and Google Fonts load from their CDNs, so the pages need internet access to look right.
+Budgie runs Django, PostgreSQL and nginx in Docker containers. The supported workflow uses Bash on Linux, Git, Docker Engine and the Docker Compose plugin. Your user must be able to access the Docker daemon; `forge.sh` requires a non-root user to belong to the `docker` group. Membership in that group grants root-equivalent privileges.
 
-## 1. Clone and Install
+Bootstrap and Google Fonts load from CDNs, so the browser needs internet access to display them.
 
-**Linux / macOS**
+## 1. Configure the Stack
 
 ```bash
 git clone https://github.com/rheinitz/budgie.git
 cd budgie
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
+cp .env.local.example .env.local
 ```
 
-**Windows (PowerShell)**
+For a local demo, the copied `.env.local` works without editing. It selects `dev` and contains example secrets.
 
-```powershell
-git clone https://github.com/rheinitz/budgie.git
-cd budgie
-py -m venv venv
-venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-```
+The example secrets are public and insecure. Before using real data or deploying, replace `DJANGO_SECRET_KEY` and `POSTGRES_PASSWORD` with separate, securely generated values. If Python 3 is available on your host, `python3 -c 'import secrets; print(secrets.token_urlsafe(50))'` generates one; run it separately for each secret. Keep the values quoted: the file is sourced by Bash, so use values safe inside the chosen quotes.
 
-## 2. Environment Variables (Optional)
+`.env.local` is ignored by Git. Never commit or share it. If a database volume already exists, changing its password requires an additional database update, described below.
 
-The app runs without a `.env` file. Every setting has a safe local default. To change one, copy the example file and edit it:
+`forge.sh` loads configuration in this order:
+
+1. `.env.local`: environment selection and secrets.
+2. `.env`: shared, non-sensitive settings.
+3. `env/dev/.env` or `env/prod/.env`: environment-specific settings.
+
+The last file provides values such as host ports, allowed hosts, debug mode and resource limits. These files are Bash scripts, not automatically loaded by Django; only source files you trust. For development, nginx uses port `8080` and PostgreSQL uses host port `5432`. If either port is in use, change `NGINX_HTTP_PORT` or `POSTGRES_HOST_PORT` in `env/dev/.env` before starting.
+
+## 2. Start Development
 
 ```bash
-cp .env.example .env        # Windows: copy .env.example .env
+./forge.sh up --build --wait
+./forge.sh ps
 ```
 
-| Variable | Purpose | Default |
-| --- | --- | --- |
-| `SECRET_KEY` | Django signing key | A development key in `config/settings.py` |
-| `DEBUG` | Debug mode. `true`, `1` or `yes` turn it on | `True` |
-| `ALLOWED_HOSTS` | Comma-separated host names the server answers to | `localhost,127.0.0.1` |
+Open <http://127.0.0.1:8080/> or use the nginx port you configured. Startup waits for PostgreSQL, runs migrations and SQL seeds, collects static files, and starts Gunicorn. The first run may take longer while images are built.
 
-Keep the quotes around `SECRET_KEY` in `.env`. An unquoted `#` or `$` breaks the value. `.env` is git-ignored and must never be committed.
+A new database has example types and tags but no transactions. See the [User Guide](user-guide.md) for a first walk through.
 
-## 3. Create the Database and Run
+## Common Commands
+
+Run these from the project root:
 
 ```bash
-python manage.py migrate
-python manage.py runserver
+./forge.sh ps
+./forge.sh logs web
+./forge.sh manage check
+./forge.sh manage makemigrations
+./forge.sh manage migrate
+./forge.sh manage test
+./forge.sh manage createsuperuser
+./forge.sh psql
+./forge.sh shell
 ```
 
-Open <http://127.0.0.1:8000/>. The database starts empty on purpose: everything is created through the UI. Continue with the [User Guide](user-guide.md).
+`manage` runs a Django management command in the web container. `psql` opens the PostgreSQL prompt; `shell` opens a shell in the web container. The Django admin is at `/admin/`.
 
-The Django admin is registered for all three models, but the app never needs it. To use it anyway, run `python manage.py createsuperuser` and open `/admin/`.
+Use `./forge.sh stop` to stop containers without removing them and `./forge.sh start` to start them again. `./forge.sh down` removes the containers and networks but keeps named volumes; `./forge.sh up --wait` recreates the stack. Do not pass `--volumes` to `down` unless you intend to delete its database and other named-volume data.
 
-## Viewing the Custom 404 Page
+`./forge.sh rebuild` builds all images without cache, starts the services in the background and waits for them to become healthy. Use `./forge.sh help` for all commands.
 
-Django shows its own debug page while `DEBUG` is on. To see Budgie's 404 page:
+## Seeds and Persistent Data
 
-1. Set `DEBUG=False` in `.env`.
-2. Start the server with `python manage.py runserver --insecure`. Without `--insecure`, Django stops serving the CSS files when debug is off.
-3. Open an unknown URL such as `/nowhere/`, or a missing record such as `/types/999/`.
+PostgreSQL, collected static files and media use named volumes. Development and production use different Compose project names and therefore different volumes. Stopping or rebuilding containers does not reset those volumes.
 
-Set `DEBUG=True` again afterwards.
+SQL seed files are in `docker/postgres/seed/`. Each filename is applied once per database after migrations. Editing an applied file does not run it again, and deleting a seeded record does not restore it on restart. Add a new numbered SQL file for new defaults or corrections; it is applied on the next web startup or by `./forge.sh manage seed` while the stack is running.
+
+The PostgreSQL image uses `POSTGRES_PASSWORD` when initializing a new data volume. Changing it in `.env.local` later does not change the password already stored in an existing database; update the database credentials deliberately before changing the setting.
+
+## Production Configuration
+
+Set `APP_ENV='prod'` in `.env.local` to select `env/prod/.env` and `env/prod/compose.yml`. The production stack has separate volumes, no source bind mounts and no published PostgreSQL port. nginx publishes port `80` on the host's interfaces; check your firewall before starting it.
+
+The included production values are **not ready for an internet-facing deployment**. Configure real allowed hosts and CSRF trusted origins, HTTPS and secure cookies, and a production email backend first. Django's `./forge.sh manage check --deploy` currently reports an error for the console email backend and warnings for HTTPS-related settings.
+
+With production selected, `/nowhere/` displays the custom 404 page. In development, Django displays its debug 404 instead.
 
 ## Troubleshooting
 
 | Symptom | Cause and fix |
 | --- | --- |
-| `DisallowedHost` / "Bad Request (400)" | The host is not in `ALLOWED_HOSTS`. Add it to `.env`, comma-separated. |
-| Pages have no styling with `DEBUG=False` | Run `runserver --insecure`, as described above. |
-| `no such table` errors | `migrate` has not been run in this folder. |
+| Docker is unreachable | Start Docker and check the daemon access and `docker` group requirements above. |
+| A port is already allocated | Check which service owns it; change the appropriate host port in the selected environment settings. |
+| A service is unhealthy or exits | Check `./forge.sh ps` and `./forge.sh logs web` or the relevant service's logs. Logs may contain sensitive information. |
+| `DisallowedHost` / "Bad Request (400)" | Add the host to `DJANGO_ALLOWED_HOSTS` in the selected environment settings, then recreate the web container. |
+| Database authentication fails after changing the password | The database volume may still have the original password; changing the environment file alone does not update it. |
 | Fonts look plain | The Google Fonts CDN is unreachable. The layout still works with fallback fonts. |
+
+`./forge.sh config --quiet` validates the merged Compose configuration without displaying it. The full `./forge.sh config` output includes resolved secrets; do not share it.

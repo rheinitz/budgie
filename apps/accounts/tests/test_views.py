@@ -296,6 +296,102 @@ class ProfileViewTests(TestCase):
                 self.assertEqual(self.client.get(path).status_code, 403)
 
 
+class PasswordChangeTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = User.objects.create_user("member@example.com", PASSWORD)
+
+    def test_password_change_requires_login(self):
+        url = reverse("accounts:password_change")
+        for response in (self.client.get(url), self.client.post(url)):
+            self.assertRedirects(
+                response,
+                f'{reverse("accounts:login")}?next={url}',
+                fetch_redirect_response=False,
+            )
+        self.assertNotContains(self.client.get(reverse("common:home")), url)
+
+    def test_menu_and_password_change_available_without_profile_permissions(self):
+        self.user.groups.clear()
+        self.client.force_login(self.user)
+        url = reverse("accounts:password_change")
+
+        self.assertContains(self.client.get(reverse("common:home")), url)
+        response = self.client.get(url)
+        self.assertContains(response, 'name="old_password"')
+        self.assertContains(response, 'name="new_password1"')
+        self.assertContains(response, 'name="new_password2"')
+        for field in response.context["form"].fields.values():
+            self.assertIn("form-control", field.widget.attrs["class"])
+
+    def test_change_keeps_current_session_and_invalidates_other_sessions(self):
+        self.user.groups.clear()
+        self.client.force_login(self.user)
+        other_client = Client()
+        other_client.force_login(self.user)
+        new_password = "a different and unusual passphrase"
+        response = self.client.post(
+            reverse("accounts:password_change"),
+            {
+                "old_password": PASSWORD,
+                "new_password1": new_password,
+                "new_password2": new_password,
+            },
+            follow=True,
+        )
+
+        self.assertRedirects(response, reverse("common:home"))
+        self.assertContains(response, "Your password was changed.")
+        self.assertEqual(int(self.client.session["_auth_user_id"]), self.user.pk)
+        self.assertContains(response, reverse("accounts:logout"))
+        self.assertRedirects(
+            other_client.get(reverse("accounts:profile")),
+            f'{reverse("accounts:login")}?next={reverse("accounts:profile")}',
+            fetch_redirect_response=False,
+        )
+        self.assertFalse(Client().login(username=self.user.email, password=PASSWORD))
+        self.assertTrue(Client().login(username=self.user.email, password=new_password))
+
+    def test_invalid_password_changes_are_rejected(self):
+        self.client.force_login(self.user)
+        valid_new_password = "a different and unusual passphrase"
+        cases = [
+            ("incorrect", valid_new_password, valid_new_password, "old_password"),
+            (PASSWORD, "short", "short", "new_password2"),
+            (PASSWORD, valid_new_password, "another different passphrase", "new_password2"),
+        ]
+        for old_password, new_password1, new_password2, field in cases:
+            with self.subTest(field=field, new_password=new_password1):
+                response = self.client.post(
+                    reverse("accounts:password_change"),
+                    {
+                        "old_password": old_password,
+                        "new_password1": new_password1,
+                        "new_password2": new_password2,
+                    },
+                )
+                self.assertEqual(response.status_code, 200)
+                self.assertIn(field, response.context["form"].errors)
+                self.user.refresh_from_db()
+                self.assertTrue(self.user.check_password(PASSWORD))
+
+    def test_password_change_requires_csrf(self):
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.user)
+        response = client.post(
+            reverse("accounts:password_change"),
+            {
+                "old_password": PASSWORD,
+                "new_password1": "a different and unusual passphrase",
+                "new_password2": "a different and unusual passphrase",
+            },
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password(PASSWORD))
+
+
 class AvatarViewTests(TransactionTestCase):
     def setUp(self):
         media = TemporaryDirectory()

@@ -8,7 +8,7 @@ from django.urls import reverse, reverse_lazy
 from django.utils.decorators import method_decorator
 from django.views.generic import CreateView, DetailView, UpdateView
 
-from apps.accounts.forms import LoginForm, ProfileForm, RegisterForm
+from apps.accounts.forms import ChangePasswordForm, LoginForm, ProfileForm, RegisterForm
 from apps.accounts.mixins import AnonymousRequiredMixin, CurrentProfileMixin
 
 
@@ -47,3 +47,14 @@ class ProfileUpdateView(PermissionRequiredMixin, CurrentProfileMixin, UpdateView
     form_class = ProfileForm
     template_name = "accounts/profile_form.html"
     success_url = reverse_lazy("accounts:profile")
+
+
+class PasswordChangeView(auth_views.PasswordChangeView):
+    form_class = ChangePasswordForm
+    template_name = "accounts/password_change_form.html"
+    success_url = reverse_lazy("common:home")
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        messages.success(self.request, "Your password was changed.")
+        return response

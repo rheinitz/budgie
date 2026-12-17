@@ -2,6 +2,7 @@ from django import forms
 from django.contrib.auth.forms import (
     AdminUserCreationForm,
     AuthenticationForm,
+    PasswordChangeForm,
     UserChangeForm,
     UserCreationForm,
 )
@@ -38,3 +39,7 @@ class ProfileForm(BootstrapFormMixin, forms.ModelForm):
     class Meta:
         model = Profile
         fields = ("display_name", "avatar")
+
+
+class ChangePasswordForm(BootstrapFormMixin, PasswordChangeForm):
+    pass

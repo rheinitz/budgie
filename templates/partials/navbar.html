@@ -120,6 +120,14 @@
                                         </a>
                                     </li>
                                 {% endif %}
+                                <li>
+                                    <a
+                                        class="dropdown-item"
+                                        href="{% url 'accounts:password_change' %}"
+                                    >
+                                        Change password
+                                    </a>
+                                </li>
                                 {% if user.is_staff %}
                                     <li>
                                         <a class="dropdown-item" href="{% url 'admin:index' %}">

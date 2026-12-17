@@ -1,3 +1,4 @@
+from django import forms
 from django.contrib.auth.forms import (
     AdminUserCreationForm,
     AuthenticationForm,
@@ -5,7 +6,7 @@ from django.contrib.auth.forms import (
     UserCreationForm,
 )
 
-from apps.accounts.models import User
+from apps.accounts.models import Profile, User
 from apps.common.forms import BootstrapFormMixin
 
 
@@ -31,3 +32,9 @@ class RegisterForm(BootstrapFormMixin, UserCreationForm):
     class Meta(UserCreationForm.Meta):
         model = User
         fields = ("email",)
+
+
+class ProfileForm(BootstrapFormMixin, forms.ModelForm):
+    class Meta:
+        model = Profile
+        fields = ("display_name",)

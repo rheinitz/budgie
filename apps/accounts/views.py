@@ -3,12 +3,13 @@ from django.contrib.auth import login
 # Pylance's bundled Django stubs omit this decorator.
 from django.contrib.auth.decorators import login_not_required  # pyright: ignore[reportAttributeAccessIssue]
 from django.contrib.auth import views as auth_views
+from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.urls import reverse, reverse_lazy
 from django.utils.decorators import method_decorator
-from django.views.generic import CreateView
+from django.views.generic import CreateView, DetailView, UpdateView
 
-from apps.accounts.forms import LoginForm, RegisterForm
-from apps.accounts.mixins import AnonymousRequiredMixin
+from apps.accounts.forms import LoginForm, ProfileForm, RegisterForm
+from apps.accounts.mixins import AnonymousRequiredMixin, CurrentProfileMixin
 
 
 class LoginView(auth_views.LoginView):
@@ -33,3 +34,16 @@ class RegisterView(AnonymousRequiredMixin, CreateView):
         login(self.request, form.instance)
         messages.success(self.request, "Welcome to Budgie!")
         return response
+
+
+class ProfileDetailView(PermissionRequiredMixin, CurrentProfileMixin, DetailView):
+    permission_required = "accounts.view_profile"
+    template_name = "accounts/profile_detail.html"
+    context_object_name = "profile"
+
+
+class ProfileUpdateView(PermissionRequiredMixin, CurrentProfileMixin, UpdateView):
+    permission_required = "accounts.change_profile"
+    form_class = ProfileForm
+    template_name = "accounts/profile_form.html"
+    success_url = reverse_lazy("accounts:profile")

@@ -3,41 +3,73 @@
     <nav class="navbar navbar-expand-lg sticky-top navbar-cyber">
         <div class="container">
             <a class="navbar-brand" href="{% url 'common:home' %}">
-                <img src="{% static 'images/favicon.png' %}" alt="" width="28" height="28">
+                <img
+                    src="{% static 'images/favicon.png' %}"
+                    alt=""
+                    width="28"
+                    height="28"
+                >
                 Budgie
             </a>
-            <button class="navbar-toggler" type="button"
-                    data-bs-toggle="collapse" data-bs-target="#main-nav"
-                    aria-controls="main-nav" aria-expanded="false" aria-label="Toggle navigation">
+            <button
+                class="navbar-toggler"
+                type="button"
+                data-bs-toggle="collapse"
+                data-bs-target="#main-nav"
+                aria-controls="main-nav"
+                aria-expanded="false"
+                aria-label="Toggle navigation"
+            >
                 <span class="navbar-toggler-icon"></span>
             </button>
             <div class="collapse navbar-collapse" id="main-nav">
                 <ul class="navbar-nav">
                     <li class="nav-item">
-                        <a class="nav-link{% if app == 'common' and url_name == 'home' %} active{% endif %}" href="{% url 'common:home' %}">Home</a>
+                        <a
+                            class="nav-link{% if app == 'common' and url_name == 'home' %} active{% endif %}"
+                            href="{% url 'common:home' %}"
+                        >
+                            Home
+                        </a>
                     </li>
                     {% if user.is_authenticated %}
                         {% if perms.transactions.view_transaction %}
                             <li class="nav-item">
-                                <a class="nav-link{% if app == 'transactions' and url_name == 'list' %} active{% endif %}"
-                                   href="{% url 'transactions:list' %}">Transactions</a>
+                                <a
+                                    class="nav-link{% if app == 'transactions' and url_name == 'list' %} active{% endif %}"
+                                    href="{% url 'transactions:list' %}"
+                                >
+                                    Transactions
+                                </a>
                             </li>
                         {% endif %}
                         {% if perms.categories.view_type %}
                             <li class="nav-item">
-                                <a class="nav-link{% if app == 'types' %} active{% endif %}" href="{% url 'types:list' %}">Types</a>
+                                <a
+                                    class="nav-link{% if app == 'types' %} active{% endif %}"
+                                    href="{% url 'types:list' %}"
+                                >
+                                    Types
+                                </a>
                             </li>
                         {% endif %}
                         {% if perms.tags.view_tag %}
                             <li class="nav-item">
-                                <a class="nav-link{% if app == 'tags' %} active{% endif %}" href="{% url 'tags:list' %}">Tags</a>
+                                <a
+                                    class="nav-link{% if app == 'tags' %} active{% endif %}"
+                                    href="{% url 'tags:list' %}"
+                                >
+                                    Tags
+                                </a>
                             </li>
                         {% endif %}
                     {% endif %}
                 </ul>
                 <div class="d-flex flex-column flex-lg-row gap-2 ms-lg-auto py-2 py-lg-0">
-                    <a class="btn btn-sm btn-outline-secondary theme-switch"
-                       href="{% url 'common:theme' other_theme %}?next={{ request.get_full_path|urlencode }}">
+                    <a
+                        class="btn btn-sm btn-outline-secondary theme-switch"
+                        href="{% url 'common:theme' other_theme %}?next={{ request.get_full_path|urlencode }}"
+                    >
                         {% if other_theme == "light" %}
                             Light mode
                         {% else %}
@@ -46,36 +78,72 @@
                     </a>
                     {% if user.is_authenticated %}
                         {% if perms.transactions.add_transaction %}
-                            <a class="btn btn-primary d-inline-flex align-items-center justify-content-center"
-                               href="{% url 'transactions:add' %}">Add transaction</a>
+                            <a
+                                class="btn btn-primary d-inline-flex align-items-center justify-content-center"
+                                href="{% url 'transactions:add' %}"
+                            >
+                                Add transaction
+                            </a>
                         {% endif %}
                         <div class="dropdown">
-                            <button class="btn btn-outline-secondary dropdown-toggle d-flex align-items-center gap-2"
-                                    type="button" data-bs-toggle="dropdown"
-                                    aria-expanded="false" aria-label="User menu">
+                            <button
+                                class="btn btn-outline-secondary dropdown-toggle d-flex align-items-center gap-2"
+                                type="button"
+                                data-bs-toggle="dropdown"
+                                aria-expanded="false"
+                                aria-label="User menu"
+                            >
                                 {% include "partials/user_avatar.html" with profile=user.profile %}
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end">
                                 <li>
                                     <div class="dropdown-header">
-                                        <div>{{ user.profile.name }}</div>
-                                        <div>{{ user.email }}</div>
+                                        <div>
+                                            {{ user.profile.name }}
+                                        </div>
+                                        <div>
+                                            {{ user.email }}
+                                        </div>
                                     </div>
                                 </li>
-                                {% if user.is_staff %}
-                                    <li><a class="dropdown-item" href="{% url 'admin:index' %}">Admin</a></li>
+                                {% if perms.accounts.view_profile %}
+                                    <li>
+                                        <a class="dropdown-item" href="{% url 'accounts:profile' %}">
+                                            Profile
+                                        </a>
+                                    </li>
                                 {% endif %}
-                                <li><hr class="dropdown-divider"></li>
+                                {% if perms.accounts.change_profile %}
+                                    <li>
+                                        <a class="dropdown-item" href="{% url 'accounts:profile_edit' %}">
+                                            Edit profile
+                                        </a>
+                                    </li>
+                                {% endif %}
+                                {% if user.is_staff %}
+                                    <li>
+                                        <a class="dropdown-item" href="{% url 'admin:index' %}">
+                                            Admin
+                                        </a>
+                                    </li>
+                                {% endif %}
+                                <li>
+                                    <hr class="dropdown-divider">
+                                </li>
                                 <li>
                                     <form method="post" action="{% url 'accounts:logout' %}">
                                         {% csrf_token %}
-                                        <button class="dropdown-item" type="submit">Log out</button>
+                                        <button class="dropdown-item" type="submit">
+                                            Log out
+                                        </button>
                                     </form>
                                 </li>
                             </ul>
                         </div>
                     {% else %}
-                        <a class="btn btn-outline-secondary" href="{% url 'accounts:login' %}">Log in</a>
+                        <a class="btn btn-outline-secondary" href="{% url 'accounts:login' %}">
+                            Log in
+                        </a>
                     {% endif %}
                 </div>
             </div>

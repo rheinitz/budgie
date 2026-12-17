@@ -1,3 +1,4 @@
+from django.contrib.auth.models import Group
 from django.test import Client, TestCase, modify_settings
 from django.urls import reverse
 
@@ -205,3 +206,86 @@ class RegistrationTests(TestCase):
         response = self.client.get(reverse("accounts:register"))
 
         self.assertEqual(response.status_code, 200)
+
+
+class ProfileViewTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = User.objects.create_user("member@example.com", PASSWORD)
+        cls.other = User.objects.create_user("other@example.com", PASSWORD)
+
+    def test_anonymous_users_are_redirected_to_login(self):
+        for name in ("accounts:profile", "accounts:profile_edit"):
+            with self.subTest(page=name):
+                path = reverse(name)
+                self.assertRedirects(
+                    self.client.get(path),
+                    f'{reverse("accounts:login")}?next={path}',
+                    fetch_redirect_response=False,
+                )
+
+    def test_member_edits_only_own_profile_and_updates_menu(self):
+        self.client.force_login(self.user)
+        response = self.client.post(
+            reverse("accounts:profile_edit"),
+            {"display_name": "Alex Smith", "user": self.other.pk},
+            follow=True,
+        )
+
+        self.assertRedirects(response, reverse("accounts:profile"))
+        self.assertEqual(Profile.objects.get(user=self.user).display_name, "Alex Smith")
+        self.assertEqual(Profile.objects.get(user=self.other).display_name, "")
+        self.assertContains(response, "Alex Smith")
+        self.assertContains(response, ">AS</span>")
+        self.assertContains(response, f'href="{reverse("accounts:profile_edit")}"')
+
+    def test_invalid_display_name_does_not_change_profile(self):
+        self.client.force_login(self.user)
+
+        response = self.client.post(
+            reverse("accounts:profile_edit"), {"display_name": "x" * 101}
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("display_name", response.context["form"].errors)
+        self.assertEqual(Profile.objects.get(user=self.user).display_name, "")
+
+    def test_edit_requires_csrf(self):
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.user)
+
+        response = client.post(
+            reverse("accounts:profile_edit"), {"display_name": "Changed"}
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(Profile.objects.get(user=self.user).display_name, "")
+
+    def test_read_only_member_can_view_but_not_edit(self):
+        self.user.groups.set([Group.objects.get(name=Role.READ_ONLY_MEMBERS)])
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse("accounts:profile"))
+        self.assertContains(response, self.user.email)
+        self.assertNotContains(response, f'href="{reverse("accounts:profile_edit")}"')
+        self.assertEqual(
+            self.client.get(reverse("accounts:profile_edit")).status_code, 403
+        )
+        self.assertEqual(
+            self.client.post(
+                reverse("accounts:profile_edit"), {"display_name": "Changed"}
+            ).status_code,
+            403,
+        )
+        self.assertEqual(Profile.objects.get(user=self.user).display_name, "")
+
+    def test_user_without_profile_permissions_has_no_links_or_access(self):
+        self.user.groups.clear()
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse("common:home"))
+        for name in ("accounts:profile", "accounts:profile_edit"):
+            with self.subTest(page=name):
+                path = reverse(name)
+                self.assertNotContains(response, f'href="{path}"')
+                self.assertEqual(self.client.get(path).status_code, 403)

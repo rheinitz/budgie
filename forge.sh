@@ -193,6 +193,7 @@ compose() {
     # --env-file /dev/null: interpolate only from the sourced shell environment,
     # never from .env, which contains shell syntax Compose cannot parse.
     docker compose \
+        --progress plain \
         --project-name "${COMPOSE_PROJECT_NAME}" \
         --project-directory "${PROJECT_ROOT}" \
         --env-file /dev/null \

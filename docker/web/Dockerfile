@@ -18,8 +18,8 @@ COPY requirements.txt /tmp/requirements.txt
 RUN pip install --no-cache-dir -r /tmp/requirements.txt
 
 COPY --chown=${ENV_USER_ID}:${ENV_GROUP_ID} . /app
-RUN mkdir -p /app/staticfiles \
-    && chown "${ENV_USER_ID}:${ENV_GROUP_ID}" /app/staticfiles \
+RUN mkdir -p /app/staticfiles /app/media \
+    && chown "${ENV_USER_ID}:${ENV_GROUP_ID}" /app/staticfiles /app/media \
     && install -m 755 docker/web/entrypoint.sh /usr/local/bin/budgie-entrypoint
 
 USER ${ENV_USER_ID}:${ENV_GROUP_ID}

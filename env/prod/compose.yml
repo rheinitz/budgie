@@ -4,3 +4,15 @@ services:
   web:
     profiles:
       - web
+
+  nginx:
+    profiles:
+      - web
+    ports:
+      - "${NGINX_HTTP_PORT}:80"
+    networks:
+      - app
+      - edge
+
+networks:
+  edge:

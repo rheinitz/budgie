@@ -69,6 +69,7 @@ services:
       GUNICORN_LOG_LEVEL: ${GUNICORN_LOG_LEVEL}
     volumes:
       - static:/app/staticfiles
+      - media:/app/media
     networks:
       - app
     depends_on:
@@ -100,9 +101,34 @@ services:
     cpus: ${WEB_CPUS}
     mem_limit: ${WEB_MEMORY}
 
+  nginx:
+    <<: *service-defaults
+    build:
+      context: ./docker/nginx
+      dockerfile: Dockerfile
+      args:
+        NGINX_IMAGE: ${NGINX_IMAGE}
+    volumes:
+      - static:/usr/share/nginx/html/staticfiles:ro
+      - media:/usr/share/nginx/html/media:ro
+    networks:
+      - app
+    depends_on:
+      web:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    cpus: ${NGINX_CPUS}
+    mem_limit: ${NGINX_MEMORY}
+
 volumes:
   postgres_data:
   static:
+  media:
 
 networks:
   app:

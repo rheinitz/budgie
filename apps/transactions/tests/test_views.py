@@ -120,7 +120,9 @@ class TransactionViewTests(TestCase):
         )
 
     def test_create_page_asks_for_a_type_when_user_has_none(self):
-        self.client.force_login(User.objects.create_user("new@example.com"))
+        user = User.objects.create_user("new@example.com")
+        Type.objects.filter(owner=user).delete()
+        self.client.force_login(user)
 
         response = self.client.get(reverse("transactions:add"))
 

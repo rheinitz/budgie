@@ -1,5 +1,6 @@
 from datetime import date
 
+from django import forms
 from django.test import TestCase
 
 from apps.accounts.models import User
@@ -34,9 +35,25 @@ class TransactionFormTests(OwnedChoicesTestData):
 
     def test_choices_are_limited_to_owner(self):
         form = TransactionForm(owner=self.bob)
+        type_field = form.fields["type"]
+        tags_field = form.fields["tags"]
+        assert isinstance(type_field, forms.ModelChoiceField)
+        assert isinstance(tags_field, forms.ModelMultipleChoiceField)
+        assert type_field.queryset is not None
+        assert tags_field.queryset is not None
 
-        self.assertQuerySetEqual(form.fields["type"].queryset, [self.bob_type])
-        self.assertQuerySetEqual(form.fields["tags"].queryset, [self.bob_tag])
+        self.assertQuerySetEqual(
+            type_field.queryset,
+            Type.objects.filter(owner=self.bob),
+            ordered=False,
+        )
+        self.assertQuerySetEqual(
+            tags_field.queryset,
+            Tag.objects.filter(owner=self.bob),
+            ordered=False,
+        )
+        self.assertIn(self.bob_type, type_field.queryset)
+        self.assertIn(self.bob_tag, tags_field.queryset)
 
     def test_rejects_another_users_type_or_tag(self):
         for transaction_type, tag, field in (
@@ -65,8 +82,16 @@ class TransactionFormTests(OwnedChoicesTestData):
 class TransactionFilterFormTests(OwnedChoicesTestData):
     def test_tag_choices_are_limited_to_owner(self):
         form = TransactionFilterForm(owner=self.bob)
+        tag_field = form.fields["tag"]
+        assert isinstance(tag_field, forms.ModelChoiceField)
+        assert tag_field.queryset is not None
 
-        self.assertQuerySetEqual(form.fields["tag"].queryset, [self.bob_tag])
+        self.assertQuerySetEqual(
+            tag_field.queryset,
+            Tag.objects.filter(owner=self.bob),
+            ordered=False,
+        )
+        self.assertIn(self.bob_tag, tag_field.queryset)
 
     def test_rejects_another_users_tag(self):
         form = TransactionFilterForm({"tag": self.alice_tag.pk}, owner=self.bob)

@@ -15,6 +15,7 @@ x-service-defaults: &service-defaults
 services:
   postgres:
     <<: *service-defaults
+    image: ${IMAGE_NAMESPACE}/postgres:${IMAGE_TAG}
     build:
       context: ./docker/postgres
       dockerfile: Dockerfile
@@ -40,6 +41,7 @@ services:
 
   web:
     <<: *service-defaults
+    image: ${IMAGE_NAMESPACE}/web:${IMAGE_TAG}
     build:
       context: .
       dockerfile: docker/web/Dockerfile
@@ -103,6 +105,7 @@ services:
 
   nginx:
     <<: *service-defaults
+    image: ${IMAGE_NAMESPACE}/nginx:${IMAGE_TAG}
     build:
       context: ./docker/nginx
       dockerfile: Dockerfile

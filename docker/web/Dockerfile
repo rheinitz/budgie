@@ -28,3 +28,5 @@ ENTRYPOINT ["/usr/local/bin/budgie-entrypoint"]
 CMD ["gunicorn", "config.wsgi:application", "-c", "docker/web/gunicorn.conf.py"]
 
 FROM base AS dev
+
+FROM base AS prod

@@ -41,6 +41,7 @@ COMMANDS:
   stop [args]       Stop services
   restart [args]    Restart services
   build [args]      Build service images
+  rebuild           Build without cache and wait for services to be healthy
   ps [args]         List services
   logs [args]       Show service logs
   exec [args]       Run a command in a service
@@ -97,7 +98,7 @@ parse_arguments() {
 
     case "${COMMAND}" in
         -h|--help) COMMAND="help" ;;
-        help|config|up|down|start|stop|restart|build|ps|logs|exec|psql|manage|shell) ;;
+        help|config|up|down|start|stop|restart|build|rebuild|ps|logs|exec|psql|manage|shell) ;;
         *)
             usage >&2
             error "Unknown command: ${COMMAND}"
@@ -225,6 +226,14 @@ main() {
     case "${COMMAND}" in
         config|up|down|start|stop|restart|build|ps|logs|exec)
             compose "${COMMAND}" "${COMMAND_ARGS[@]}" || return 6
+            ;;
+        rebuild)
+            if [[ "${#COMMAND_ARGS[@]}" -ne 0 ]]; then
+                error "Usage: $(basename "$0") rebuild" || return 2
+            fi
+
+            compose build --no-cache || return 6
+            compose up --detach --wait || return 6
             ;;
         psql)
             local exec_args=()

@@ -37,4 +37,4 @@ class RegisterForm(BootstrapFormMixin, UserCreationForm):
 class ProfileForm(BootstrapFormMixin, forms.ModelForm):
     class Meta:
         model = Profile
-        fields = ("display_name",)
+        fields = ("display_name", "avatar")

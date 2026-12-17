@@ -10,7 +10,10 @@
     </h1>
     <section class="card page-card">
         <div class="card-body">
-            <form method="post">
+            <form
+                method="post"
+                enctype="multipart/form-data"
+            >
                 {% csrf_token %}
                 {% include "partials/form_fields.html" %}
                 <div class="d-flex flex-wrap align-items-center gap-3">

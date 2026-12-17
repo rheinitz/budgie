@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from apps.accounts.managers import UserManager
 from apps.accounts.utils import avatar_upload_to
+from apps.accounts.validators import validate_avatar
 from apps.common.models import TimeStampMixin
 
 
@@ -65,7 +66,12 @@ class Profile(TimeStampMixin):
         related_name="profile",
     )
     display_name = models.CharField(max_length=100, blank=True)
-    avatar = models.ImageField(upload_to=avatar_upload_to, blank=True)
+    avatar = models.ImageField(
+        upload_to=avatar_upload_to,
+        blank=True,
+        validators=[validate_avatar],
+        help_text="JPEG, PNG or WebP, up to 2 MB.",
+    )
 
     def __str__(self) -> str:
         return self.name

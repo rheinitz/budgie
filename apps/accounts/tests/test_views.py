@@ -1,6 +1,11 @@
+from io import BytesIO
+from tempfile import TemporaryDirectory
+
 from django.contrib.auth.models import Group
-from django.test import Client, TestCase, modify_settings
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import Client, TestCase, TransactionTestCase, modify_settings, override_settings
 from django.urls import reverse
+from PIL import Image
 
 from apps.accounts.models import Profile, User
 from apps.accounts.roles import Role
@@ -289,3 +294,39 @@ class ProfileViewTests(TestCase):
                 path = reverse(name)
                 self.assertNotContains(response, f'href="{path}"')
                 self.assertEqual(self.client.get(path).status_code, 403)
+
+
+class AvatarViewTests(TransactionTestCase):
+    def setUp(self):
+        media = TemporaryDirectory()
+        self.addCleanup(media.cleanup)
+        settings = override_settings(MEDIA_ROOT=media.name)
+        settings.enable()
+        self.addCleanup(settings.disable)
+        self.user = User.objects.create_user("avatar@example.com", PASSWORD)
+        self.client.force_login(self.user)
+
+    def test_upload_and_clear_avatar(self):
+        url = reverse("accounts:profile_edit")
+        response = self.client.get(url)
+        self.assertContains(response, 'enctype="multipart/form-data"')
+
+        image = BytesIO()
+        Image.new("RGB", (2, 2), "red").save(image, format="PNG")
+        upload = SimpleUploadedFile("avatar.png", image.getvalue())
+        response = self.client.post(url, {"display_name": "", "avatar": upload})
+
+        self.assertRedirects(response, reverse("accounts:profile"))
+        profile = Profile.objects.get(user=self.user)
+        self.assertTrue(profile.avatar.storage.exists(profile.avatar.name))
+        self.assertContains(self.client.get(reverse("common:home")), profile.avatar.url)
+        self.assertContains(self.client.get(url), 'name="avatar-clear"')
+
+        avatar_name = profile.avatar.name
+        storage = profile.avatar.storage
+        response = self.client.post(url, {"display_name": "", "avatar-clear": "on"})
+
+        self.assertRedirects(response, reverse("accounts:profile"))
+        self.assertFalse(storage.exists(avatar_name))
+        profile.refresh_from_db()
+        self.assertFalse(profile.avatar)

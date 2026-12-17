@@ -29,15 +29,23 @@ Create **types** such as Salary, Groceries or ETF, each inside one of four fixed
 
 ## Quick Start
 
+Budgie runs with Docker Engine and the Compose plugin. Your user needs access to the Docker daemon.
+
 ```bash
-git clone https://github.com/rheinitz/budgie.git && cd budgie
-python3 -m venv venv && source venv/bin/activate
-pip install -r requirements.txt
-python manage.py migrate
-python manage.py runserver
+git clone https://github.com/rheinitz/budgie.git
+cd budgie
+cp .env.local.example .env.local
 ```
 
-Open <http://127.0.0.1:8000/>. The app needs no `.env` file and starts with an empty database. See the [installation guide](docs/getting-started/installation.md) for Windows, environment variables and the 404 page, and the [user guide](docs/getting-started/user-guide.md) for a first walk through.
+For a local demo, you can use the copied `.env.local` unchanged and start the stack:
+
+```bash
+./forge.sh up --build --wait
+```
+
+The example secrets are public and insecure. Replace them before using real data or deploying the app; see the [installation guide](docs/getting-started/installation.md) for existing database volumes.
+
+Open <http://127.0.0.1:8080/>. The first startup adds example types and tags. If PostgreSQL port 5432 is already in use, change `POSTGRES_HOST_PORT` in `env/dev/.env` before starting. See the [installation guide](docs/getting-started/installation.md) for configuration and troubleshooting, and the [user guide](docs/getting-started/user-guide.md) for a first walk through.
 
 ## Documentation
 

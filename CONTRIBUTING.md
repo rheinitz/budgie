@@ -18,10 +18,10 @@ Open an [issue](https://github.com/rheinitz/budgie/issues) and include:
 
 These keep the project within its scope. Please discuss before breaking one.
 
-- **The database stays empty.** No fixtures, data migrations or seed scripts. Everything is created through the UI.
+- **Keep seeds deliberate.** Add a new numbered SQL file in `docker/postgres/seed/` for new defaults or corrections. Applied files are tracked by name and are not rerun when edited.
 - **No custom JavaScript.** Only the Bootstrap bundle. Interactions use links and forms.
 - **No new packages** beyond those in `requirements.txt` without agreement in an issue first.
-- **Never commit** `.env`, `db.sqlite3`, the virtual environment or local notes.
+- **Never commit** `.env.local`, database data, the virtual environment or local notes. The shared `.env` and `env/*/.env` files contain non-sensitive settings and are tracked.
 
 ## Branches
 
@@ -54,12 +54,12 @@ The [Code Guide](docs/development/code-guide.md#conventions) lists the conventio
 
 ## Before You Open a Pull Request
 
-Run these from the project root with the virtual environment active:
+Start the development stack using the installation guide, then run these from the project root:
 
 ```bash
-python manage.py check                              # System check identified no issues
-python manage.py makemigrations --check --dry-run   # No changes detected
-python manage.py test                               # runs any tests you added
+./forge.sh manage check
+./forge.sh manage makemigrations --check --dry-run
+./forge.sh manage test
 ```
 
 Then check by hand:
@@ -67,7 +67,7 @@ Then check by hand:
 1. Every page you touched is reachable through links and shows the navbar and footer.
 2. Forms show Django's error messages for bad input, not just browser warnings.
 3. The page works in both light and dark themes and on a narrow screen.
-4. After deleting `db.sqlite3` and running `migrate`, the empty states make sense.
+4. Empty states make sense when there are no matching transactions.
 5. If the change is visible, update the screenshots in [`docs/screenshots/`](docs/screenshots/) and the docs that mention it.
 
 ## Pull Requests

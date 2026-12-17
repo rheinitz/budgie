@@ -9,7 +9,7 @@ Budgie tracks one month at a time. Every amount you enter lands in one of four f
 | Idea | What it is | Examples |
 | --- | --- | --- |
 | **Category** | One of four fixed buckets. Decides how an amount counts in the totals. | Income, Expense, Savings, Investments |
-| **Type** | A name you create inside one category. Every transaction has exactly one. | Salary, Groceries, Emergency fund, ETF |
+| **Type** | A name inside one category. Every transaction has exactly one. | Salary, Groceries, Emergency Fund, Stocks |
 | **Tag** | An optional label that groups transactions across categories and months. | `needs`, `wants`, `summer-trip` |
 
 Amounts are always positive. A 50 € grocery bill and a 50 € salary are both entered as `50.00`; the type's category decides whether the money came in or went out.
@@ -18,7 +18,7 @@ Amounts are always positive. A 50 € grocery bill and a 50 € salary are both 
 
 Every step below starts from a link in the navbar or on the home page.
 
-1. **Create a type.** Open **Types** and use "Add to Income" (or any other category), for example `Salary`. Then add an expense type such as `Groceries`.
+1. **Choose or create a type.** A new database includes `Salary` and `Groceries`. Open **Types** to use them or add a different type, such as `Freelance`.
 2. **Create a tag (optional).** Open **Tags**, then add one. Type `Summer Trip` and it is saved as `summer-trip`.
 3. **Add a transaction.** Click **Add transaction**, pick a type, enter an amount and a date, and optionally select tags with Ctrl+click (Cmd+click on Mac). After saving you land on that transaction's month.
 4. **Review the month.** Use **This month** on the home page, then Previous / Next to move between months.

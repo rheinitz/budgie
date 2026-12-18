@@ -18,14 +18,15 @@ COPY requirements.txt /tmp/requirements.txt
 RUN pip install --no-cache-dir -r /tmp/requirements.txt
 
 COPY --chown=${ENV_USER_ID}:${ENV_GROUP_ID} . /app
-RUN mkdir -p /app/staticfiles /app/media \
-    && chown "${ENV_USER_ID}:${ENV_GROUP_ID}" /app/staticfiles /app/media \
+RUN mkdir -p /app/staticfiles /app/media /app/private/exports \
+    && chown "${ENV_USER_ID}:${ENV_GROUP_ID}" \
+        /app/staticfiles /app/media /app/private /app/private/exports \
     && install -m 755 docker/web/entrypoint.sh /usr/local/bin/budgie-entrypoint
 
 USER ${ENV_USER_ID}:${ENV_GROUP_ID}
 
 ENTRYPOINT ["/usr/local/bin/budgie-entrypoint"]
-CMD ["gunicorn", "config.wsgi:application", "-c", "docker/web/gunicorn.conf.py"]
+CMD ["gunicorn", "config.asgi:application", "-c", "docker/web/gunicorn.conf.py"]
 
 FROM base AS dev
 

@@ -106,6 +106,31 @@ class EnvironmentSettingsTests(TestCase):
                 self.assertEqual(response.headers.get("Strict-Transport-Security"), hsts)
                 self.assertNotIn("Strict-Transport-Security", http_response.headers)
 
+    def test_log_lines_match_gunicorn_format_once(self):
+        script = (
+            "import logging, django; django.setup(); "
+            "logging.getLogger('django.request').error('boom'); "
+            "logging.getLogger('apps.common').info('hello')"
+        )
+        for debug in ("true", "false"):
+            with self.subTest(debug=debug):
+                self.environment["DJANGO_DEBUG"] = debug
+                result = subprocess.run(
+                    [sys.executable, "-c", script],
+                    env={**self.environment, "DJANGO_SETTINGS_MODULE": "config.settings"},
+                    capture_output=True,
+                    text=True,
+                    check=True,
+                )
+                lines = result.stderr.splitlines()
+                self.assertEqual(len(lines), 2, lines)
+                self.assertRegex(
+                    lines[0],
+                    r"^\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} [+-]\d{4}\] \[\d+\] "
+                    r"\[ERROR\] django\.request: boom$",
+                )
+                self.assertRegex(lines[1], r"\[INFO\] apps\.common: hello$")
+
     def test_debug_template_changes_are_visible(self):
         self.environment["DJANGO_DEBUG"] = "true"
         with TemporaryDirectory() as directory:

@@ -79,6 +79,11 @@ if [[ "$*" == *"test -f /etc/letsencrypt/renewal/"* ]]; then
     exit
 fi
 
+if [[ "$*" == *"openssl x509 -checkend"* ]]; then
+    [[ "${TEST_EXPIRING:-false}" == "false" ]]
+    exit
+fi
+
 if [[ "$*" == *"openssl req"* ]]; then
     echo dummy > "${CERT_STATE_FILE}"
 fi
@@ -230,11 +235,13 @@ test_bootstrap() {
     assert_state "managed"
 }
 
-test_log_rotation() {
-    truncate -s 1048576 "${LOG_FILE}"
-    run_certs 0 status
+test_check() {
+    run_certs 0 check
+    assert_called "openssl x509 -checkend 1209600 -noout -in /etc/letsencrypt/live/example.test/fullchain.pem"
+    assert_logged "[INFO] Completed check for example.test"
 
-    [[ -f "${LOG_FILE}.1" ]] || error "Log was not rotated"
+    TEST_EXPIRING=true run_certs 6 check
+    assert_logged "[ERROR] Certificate is missing or expires within 14 days"
 }
 
 test_working_directory() {
@@ -257,7 +264,7 @@ main() {
     test_nginx_check
     test_status
     test_bootstrap
-    test_log_rotation
+    test_check
     test_working_directory
 
     logger "INFO" "Certificate script tests passed"

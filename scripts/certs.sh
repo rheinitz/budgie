@@ -23,7 +23,7 @@ settings() {
     LOG_DIR="logs"
     LOG_FILE="${LOG_DIR}/certs.log"
     LOCK_FILE="${LOG_DIR}/certs.lock"
-    MAX_LOG_SIZE=1048576
+    EXPIRY_WARNING_DAYS=14
     WEBROOT="/var/www/certbot"
 }
 
@@ -41,18 +41,20 @@ COMMANDS:
   issue     Request a new certificate, then reload nginx
   renew     Renew the certificate if it is due, then reload nginx
   status    Show the certificate and its expiry date
+  check     Fail if the certificate expires within ${EXPIRY_WARNING_DAYS} days
   bootstrap Start the stack on first deploy, then issue the certificate
   help      Show this help message
 
 EXAMPLES:
   $(basename "$0") status
   $(basename "$0") renew
+  $(basename "$0") check
   $(basename "$0") bootstrap
 
 REQUIREMENTS:
   - ${LOCAL_ENV_FILE} with APP_ENV=prod
   - Docker with Compose; bootstrap starts the production stack
-  - The stack already running for issue, renew and status
+  - The stack already running for issue, renew, status and check
   - flock (util-linux)
 
 EXIT CODES:
@@ -61,6 +63,7 @@ EXIT CODES:
   3  Invalid production environment
   4  Log directory or lock not available
   5  Certbot or nginx command failed
+  6  Certificate missing or expiring within ${EXPIRY_WARNING_DAYS} days
 USAGE
 }
 
@@ -91,7 +94,7 @@ parse_arguments() {
 
     case "${COMMAND}" in
         -h|--help) COMMAND="help" ;;
-        help|issue|renew|status|bootstrap) ;;
+        help|issue|renew|status|check|bootstrap) ;;
         *)
             usage >&2
             error "Unknown command: ${COMMAND}"
@@ -104,14 +107,11 @@ parse_arguments() {
 # Log file and lock
 # ---------------------------------------------------------------------------
 
+# Rotation is handled by host logrotate (infra/logrotate/budgie).
 prepare_log() {
     umask 077
 
     mkdir -p "${LOG_DIR}" || { error "Cannot create ${LOG_DIR}"; return 1; }
-
-    if [[ -f "${LOG_FILE}" && "$(wc -c < "${LOG_FILE}")" -ge "${MAX_LOG_SIZE}" ]]; then
-        mv -f "${LOG_FILE}" "${LOG_FILE}.1" || { error "Cannot rotate ${LOG_FILE}"; return 1; }
-    fi
 }
 
 acquire_lock() {
@@ -216,6 +216,14 @@ certificate_status() {
     grep -Fxq "  Certificate Name: ${DOMAIN}" <<< "${output}" || { error "No certificate found for ${DOMAIN}"; return 1; }
 }
 
+check_expiry() {
+    local seconds=$(( EXPIRY_WARNING_DAYS * 86400 ))
+    local certificate="/etc/letsencrypt/live/${DOMAIN}/fullchain.pem"
+
+    run_certbot_shell "openssl x509 -checkend ${seconds} -noout -in ${certificate}" \
+        || { error "Certificate is missing or expires within ${EXPIRY_WARNING_DAYS} days"; return 1; }
+}
+
 certificate_exists() {
     run_certbot_shell "test -f /etc/letsencrypt/renewal/${DOMAIN}.conf" > /dev/null
 }
@@ -281,6 +289,7 @@ main() {
         issue) issue_certificate || return 5 ;;
         renew) renew_certificate || return 5 ;;
         status) certificate_status || return 5 ;;
+        check) check_expiry || return 6 ;;
         bootstrap) bootstrap_certificate || return 5 ;;
     esac
 

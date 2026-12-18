@@ -25,7 +25,7 @@ host tools:
 ```bash
 getent passwd budgie >/dev/null || sudo adduser --disabled-password --gecos "" budgie
 sudo apt update
-sudo apt install -y git python3 cron nano ca-certificates curl
+sudo apt install -y git python3 cron logrotate nano ca-certificates curl
 ```
 
 Install Docker Engine from its official Debian repository, following the
@@ -129,12 +129,18 @@ Add a daily cron job for the `budgie` user:
 crontab -e
 ```
 
-Add this line, adjusting the repository path if needed:
+Add these lines, adjusting the repository path if needed:
 
 ```cron
 # Daily at 03:17: renew the certificate if it is due, then reload nginx.
 17 3 * * * /home/budgie/budgie/scripts/certs.sh renew
+# Daily at 03:47: log an error if the certificate expires within 14 days.
+47 3 * * * /home/budgie/budgie/scripts/certs.sh check
 ```
+
+Certbot renews a certificate about 30 days before it expires, so `check` only fails
+when renewal has been failing for about two weeks. Search `logs/certs.log` for
+`[ERROR]` to find it.
 
 The schedule uses the server's local timezone. Verify the entry:
 
@@ -147,10 +153,23 @@ infrastructure phase.
 
 ## Logs and troubleshooting
 
-- Certificate commands: `logs/certs.log`; the script rotates it at 1 MiB and
-  keeps one previous file at `logs/certs.log.1`.
+Rotate the script logs with the host's logrotate, adjusting the path in the
+file if the repository is not at `/home/budgie/budgie`:
+
+```bash
+sudo cp infra/logrotate/budgie /etc/logrotate.d/budgie
+sudo logrotate --debug /etc/logrotate.d/budgie
+```
+
+It rotates `logs/*.log` weekly and keeps eight compressed weeks.
+
+- Certificate commands: `logs/certs.log`.
 - Container logs: `./forge.sh logs nginx`, `./forge.sh logs web`, or another
-  service name. Compose keeps bounded JSON log files.
+  service name. Compose keeps three 10 MB files per container.
+- nginx access lines end with `request_time`, `upstream_status` and
+  `upstream_time`, which show slow or failing Django responses.
+- Django log lines use Gunicorn's `[time] [process] [LEVEL]` prefix and add the
+  logger name, for example `[...] [ERROR] django.request: ...`.
 - **HTTP 400 / Bad Request:** verify `APP_ENV='prod'` and that the request uses
   the domain configured in `env/prod/.env`.
 - **Certificate challenge fails:** verify the DNS A record points to this

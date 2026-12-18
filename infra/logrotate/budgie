@@ -1,0 +1,12 @@
+# Rotates the Budgie script logs (logs/*.log). Install with:
+#   sudo cp infra/logrotate/budgie /etc/logrotate.d/budgie
+
+/home/budgie/budgie/logs/*.log {
+    su budgie budgie
+    weekly
+    rotate 8
+    compress
+    delaycompress
+    missingok
+    notifempty
+}

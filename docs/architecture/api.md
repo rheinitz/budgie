@@ -17,6 +17,9 @@ The versioned API is available at `/api/v1/`. Its public
 | GET, POST | `/api/v1/transactions/` | List or create transactions |
 | GET, PUT, PATCH, DELETE | `/api/v1/transactions/<id>/` | Read, replace, update or delete a transaction |
 | GET | `/api/v1/summary/<year>/<month>/` | Monthly totals and links to adjacent months |
+| GET, POST | `/api/v1/exports/` | List your exports, or request a CSV export (202) |
+| GET | `/api/v1/exports/<id>/` | Export status |
+| GET | `/api/v1/exports/<id>/download/` | Download a ready export as CSV |
 | POST, DELETE | `/api/v1/auth/token/` | Obtain or revoke your token |
 | GET | `/api/v1/schema/`, `/api/v1/docs/` | Public OpenAPI schema and Swagger UI |
 
@@ -33,12 +36,12 @@ Each protected request is authenticated, checked against the user's model
 permissions, and scoped to the user's own records. A foreign record returns
 404; a foreign type or tag in a transaction returns 400.
 
-| Role | Read budget data | Write transactions |
-| --- | --- | --- |
-| Members | Own records | Yes |
-| Read-only members | Own records | No |
-| Support | No | No |
-| Auditors | Own records | No |
+| Role | Read budget data | Write transactions | Exports |
+| --- | --- | --- | --- |
+| Members | Own records | Yes | Request and download own |
+| Read-only members | Own records | No | Request and download own |
+| Support | No | No | No |
+| Auditors | Own records | No | View own |
 
 Permissions from multiple groups are combined. Staff can have broader admin
 access, but API budget querysets remain owner-scoped. Schema and Swagger are
@@ -100,14 +103,58 @@ Summaries return `year`, `month`, `count`, `income`, `expenses`, `savings`,
 one-decimal string or `null` when income is zero. Adjacent links are `null` at
 the limits of supported dates.
 
+## Exports
+
+An export is built later by the Celery worker, so requesting one returns
+`202 Accepted` with a `Location` header. Poll that URL until `status` is
+`ready` or `failed`, then follow `download_url`. `filters` takes the
+transaction list's parameters and follows the same rules, including tag
+ownership and date order; an empty body exports every transaction.
+
+```bash
+export BUDGIE_TOKEN='replace-with-your-token'
+curl -si -X POST http://127.0.0.1:8080/api/v1/exports/ \
+  -H "Authorization: Token $BUDGIE_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"filters": {"category": "expense", "start": "2026-11-01"}}'
+curl -sS http://127.0.0.1:8080/api/v1/exports/<id>/ \
+  -H "Authorization: Token $BUDGIE_TOKEN"
+curl -sS -OJ http://127.0.0.1:8080/api/v1/exports/<id>/download/ \
+  -H "Authorization: Token $BUDGIE_TOKEN"
+unset BUDGIE_TOKEN
+```
+
+```json
+{
+  "id": "e92b8a46-5696-4bb3-bc91-86cbcaeef87d",
+  "url": "https://budgie.site/api/v1/exports/e92b8a46-5696-4bb3-bc91-86cbcaeef87d/",
+  "status": "ready",
+  "filters": {"category": "expense", "start": "2026-11-01"},
+  "row_count": 12,
+  "error": "",
+  "created_at": "2026-12-18T14:51:30Z",
+  "finished_at": "2026-12-18T14:51:31Z",
+  "expires_at": "2026-12-25T14:51:31Z",
+  "download_url": "https://budgie.site/api/v1/exports/e92b8a46-5696-4bb3-bc91-86cbcaeef87d/download/"
+}
+```
+
+`download_url` is `null` until the export is ready; a download before then
+returns 404. Exports are deleted seven days after they finish. A user may have
+three pending or running exports; another request returns `409 Conflict` with a
+`detail` message. The download sends the file through nginx with
+`Content-Disposition: attachment` and `Cache-Control: no-store`. See
+[Background Tasks](background-tasks.md#exports) for the whole lifecycle.
+
 ## Errors and throttling
 
 Validation errors return 400 with field names and messages; other errors
 usually have a `detail` field. Authentication failures return 401, missing
 permissions or CSRF failures 403, missing or foreign records 404, unsupported
-methods 405, and throttled requests 429 with `Retry-After`.
+methods 405, too many active exports 409, and throttled requests 429 with
+`Retry-After`.
 
 Default limits are 30 anonymous requests per minute and 120 authenticated
-requests per minute; token requests additionally use a 5-per-minute scope.
-Counters use each worker's local memory, so limits are approximate rather than
-shared across workers. nginx also rate-limits the HTML authentication routes.
+requests per minute; token requests additionally use a 5-per-minute scope, and
+export requests (POST only) a 10-per-hour scope. Counters live in the shared
+Redis cache, so every Gunicorn worker counts against the same limit. nginx also
+rate-limits the HTML authentication routes.

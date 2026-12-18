@@ -41,6 +41,11 @@ The confirmation page looks the same whether or not an account exists. In
 development, find the message in Mailpit rather than your inbox. Used or
 expired links cannot be reused; request another if needed.
 
+Your profile also has **Email me a monthly summary**, on by default. On the
+1st of each month, Budgie emails last month's totals, with links to the month
+page and your profile. Months without transactions send nothing. Turn it off on
+**Edit profile**; your profile page shows the current choice.
+
 To delete a non-staff account, choose **Delete account** from the user menu and
 confirm with your current password. This permanently deletes the account,
 profile, picture, transactions, types and tags. Staff accounts cannot use
@@ -77,6 +82,23 @@ transactions. Swagger is available at `/api/v1/docs/`.
 The cards above the list total **only the rows that match the filter**. With only Expenses selected, Income is 0, so Net is negative and the Savings rate is a dash. That is expected.
 
 ![All transactions](../screenshots/transactions.png)
+
+## Exporting Transactions
+
+On **Transactions**, set the filters you want, then select **Export CSV**. The
+export uses the filters behind the list, not the page you are on, so it
+contains every matching row. The export page shows **Pending** and **Running**
+while it is built, then **Ready** with a **Download CSV** button; it updates by
+itself. Find earlier exports under **Exports** in the user menu.
+
+- The file has the columns `date, category, type, amount, description, tags`.
+- Text that starts with `=`, `+`, `-` or `@` gets a leading `'`, so
+  spreadsheets show it instead of running it as a formula.
+- Exports are private: only you can download them. They are deleted 7 days
+  after they finish.
+- You can have three exports in progress at a time.
+
+Exports are also available through the [API](../architecture/api.md#exports).
 
 ## Tags
 

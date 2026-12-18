@@ -10,6 +10,7 @@ erDiagram
     USER ||--o{ TYPE : "owns"
     USER ||--o{ TAG : "owns"
     USER ||--o{ TRANSACTION : "owns"
+    USER ||--o{ EXPORT : "owns"
     TYPE ||--o{ TRANSACTION : "has"
     TAG }o--o{ TRANSACTION : "labels"
     USER {
@@ -20,6 +21,7 @@ erDiagram
     PROFILE {
         string display_name "optional"
         string avatar "optional public media"
+        boolean monthly_summary "default true"
     }
     TYPE {
         string category "income, expense, savings or investments"
@@ -34,12 +36,19 @@ erDiagram
         date date "not in the future"
         string description "optional"
     }
+    EXPORT {
+        uuid id "random, not guessable"
+        string status "pending, running, ready or failed"
+        json filters "list page filter names"
+        file file "private storage"
+    }
 ```
 
 - **Transaction to Type** is many-to-one with `on_delete=RESTRICT`: a type that still has transactions cannot be deleted.
 - **Transaction to Tag** is many-to-many and optional. Deleting a tag removes only the links.
 - Each `Type`, `Tag` and `Transaction` has a required `owner` foreign key to `settings.AUTH_USER_MODEL`; deleting the user deletes their budget. Forms only offer that user's types and tags.
 - Each user has one profile, created when the user is created and deleted with the user.
+- Each `Export` has a required owner; deleting the user deletes their exports and, after commit, their files.
 - All three models inherit `created_at` and `updated_at` from the abstract `TimeStampMixin` in `apps/common/models.py`.
 
 ## User and Profile
@@ -51,7 +60,26 @@ passwords are stored as hashes. New non-staff users receive the Members role.
 `Profile` has an optional display name and avatar. Its name falls back to the
 part of the email before `@`. Avatars must be valid JPEG, PNG or WebP files up
 to 2 MB; they are public media, not private files. Profile timestamps come from
-`TimeStampMixin`.
+`TimeStampMixin`. `monthly_summary` ("Email me a monthly summary") defaults to
+on, in Python and in the database, and is editable on the profile form.
+
+## Export
+
+`apps/reports/models.py`
+
+| Field | Rules |
+| --- | --- |
+| `id` | Random UUID primary key, so export URLs cannot be guessed |
+| `status` | `pending`, `running`, `ready` or `failed` (`ExportStatus`), default `pending` |
+| `filters` | JSON with the list page's filter names: `q`, `category`, `tag` (ID), `start`, `end` (ISO dates), `sort` |
+| `file` | `<id>.csv` in the `exports` storage under `PRIVATE_ROOT`; the storage has no URL |
+| `row_count` | Set when ready |
+| `error` | Short message safe to show users; tracebacks stay in the worker logs |
+| `task_id`, `started_at`, `finished_at`, `expires_at` | Celery task ID and timestamps; finished exports expire after seven days |
+
+Ordered newest first, with an index on `(status, expires_at)` for the nightly
+cleanup. `is_active` is true while pending or running. The lifecycle is
+described in [Background Tasks](background-tasks.md#exports).
 
 ## Category
 
@@ -108,6 +136,7 @@ Ordered newest first (`-date`, `-created_at`). The `category` property returns t
 | `in_category(category)` | Filter on `type__category` |
 | `with_tag(tag)` | Transactions carrying one tag |
 | `between(start, end)` | Inclusive date range; either end may be empty |
+| `apply_filters(filters)` | The list page's filters by name, sorted with `-pk` as a tie-breaker; shared by the list page, the API and exports |
 | `totals_by_category()` | One `GROUP BY` query; returns all four categories, using 0.00 for missing ones |
 | `totals()` | Wraps the sums in `CategoryTotals` |
 | `total_amount()` | Plain sum, 0.00 when empty |

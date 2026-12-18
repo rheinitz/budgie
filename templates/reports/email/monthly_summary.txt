@@ -1,0 +1,15 @@
+{% load budgie_tags %}Hi {{ user.profile.name }},
+
+Here is your budget for {{ summary.month_start|date:"F Y" }}.
+
+Transactions: {{ summary.count }}
+Income: {{ summary.totals.income|money }}
+Expenses: {{ summary.totals.expenses|money }}
+Savings: {{ summary.totals.savings|money }}
+Investments: {{ summary.totals.investments|money }}
+Net: {{ summary.totals.net|money }}
+Savings rate: {% if summary.totals.savings_rate is None %}-{% else %}{{ summary.totals.savings_rate }}%{% endif %}
+
+See the month: {{ summary.month_url }}
+
+You get this email once a month. Turn it off on your profile: {{ summary.profile_url }}

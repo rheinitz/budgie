@@ -1,6 +1,7 @@
+from collections.abc import Mapping
 from datetime import date
 from decimal import Decimal
-from typing import Self
+from typing import Any, Self
 
 from django.db import models
 from django.db.models import Q, Sum
@@ -40,6 +41,20 @@ class TransactionQuerySet(models.QuerySet):
         if end:
             self = self.filter(date__lte=end)
         return self
+
+    def apply_filters(self, filters: Mapping[str, Any]) -> Self:
+        """Apply the list page's filters, given as cleaned values by name.
+
+        Missing names mean no filter, so the list page, the API and exports
+        all follow the same rules.
+        """
+        return (
+            self.search(filters.get("q", ""))
+            .in_category(filters.get("category", ""))
+            .with_tag(filters.get("tag"))
+            .between(filters.get("start"), filters.get("end"))
+            .order_by(filters.get("sort") or "-date", "-pk")
+        )
 
     def totals_by_category(self) -> dict[str, Decimal]:
         grouped = (

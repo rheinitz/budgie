@@ -26,6 +26,7 @@ urlpatterns = [
     path("types/", include("apps.categories.urls")),
     path("tags/", include("apps.tags.urls")),
     path("transactions/", include("apps.transactions.urls")),
+    path("reports/", include("apps.reports.urls")),
     path("api/v1/", include("apps.api.urls")),
     path("", include("apps.common.urls")),
 ]

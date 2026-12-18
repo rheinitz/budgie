@@ -11,6 +11,17 @@ Every link is reversed by name, for example `{% url 'types:detail' type.pk %}` o
 | `/` | `common:home` | `HomeView` | `common/home.html` |
 | `/about/` | `common:about` | `AboutView` | `common/about.html` |
 | `/theme/<theme>/` | `common:theme` | `set_theme` (function) | redirect |
+| `/accounts/login/` | `accounts:login` | `LoginView` | `accounts/login.html` |
+| `/accounts/register/` | `accounts:register` | `RegisterView` | `accounts/register.html` |
+| `/accounts/logout/` | `accounts:logout` | Django `LogoutView` | POST redirect |
+| `/accounts/profile/` | `accounts:profile` | `ProfileDetailView` | `accounts/profile_detail.html` |
+| `/accounts/profile/edit/` | `accounts:profile_edit` | `ProfileUpdateView` | `accounts/profile_form.html` |
+| `/accounts/password/change/` | `accounts:password_change` | `PasswordChangeView` | `accounts/password_change_form.html` |
+| `/accounts/password/reset/` | `accounts:password_reset` | `PasswordResetView` | `accounts/password_reset_form.html` |
+| `/accounts/password/reset/done/` | `accounts:password_reset_done` | `PasswordResetDoneView` | `accounts/password_reset_done.html` |
+| `/accounts/password/reset/<uidb64>/<token>/` | `accounts:password_reset_confirm` | `PasswordResetConfirmView` | `accounts/password_reset_confirm.html` |
+| `/accounts/password/reset/complete/` | `accounts:password_reset_complete` | `PasswordResetCompleteView` | `accounts/password_reset_complete.html` |
+| `/accounts/delete/` | `accounts:delete` | `AccountDeleteView` | `accounts/account_confirm_delete.html` |
 | `/types/` | `types:list` | `TypeListView` | `categories/type_list.html` |
 | `/types/add/` | `types:add` | `TypeCreateView` | `categories/type_form.html` |
 | `/types/<pk>/` | `types:detail` | `TypeDetailView` | `categories/type_detail.html` |
@@ -35,7 +46,7 @@ The `categories` app is mounted at `/types/` with the URL namespace `types`, bec
 ## View Behavior Worth Knowing
 
 - **Redirect after success.** Types and tags redirect to their detail page through `get_absolute_url()`. Transactions redirect to the month they belong to through `TransactionMonthRedirectMixin`, so the new row and the updated totals are visible right away.
-- **Delete confirmations reuse the model forms** with every field disabled (`DisabledFieldsMixin`). `DeleteFormInstanceMixin` passes `instance=self.object` to the form, so the fields show the record and uniqueness checks do not report it as its own duplicate.
+- **Delete confirmations reuse the model forms** with every field disabled (`DisabledFieldsMixin`). `OwnerDeleteView` passes `instance=self.object` to the form, so the fields show the record and uniqueness checks do not report it as its own duplicate.
 - **`TypeDeleteView`** hides the delete button when the type has transactions and catches `RestrictedError` as a safety net if one is added in another tab.
 - **`TypeCreateView`** pre-selects the category from `?category=expense`, which the "Add to ..." links on the types page use.
 - **`TransactionListView`** binds `TransactionFilterForm` to the query string. A valid form chains `search().in_category().with_tag().between()` and sorts with `-pk` as a tie-breaker so pages never repeat rows. An invalid form, such as a start date after the end date, shows the error above the unfiltered list.
@@ -51,10 +62,12 @@ templates/
 ├── partials/          navbar, footer, form_fields, empty_state, transactions_table,
 │                      tag_badges, totals_cards, month_nav, pagination
 ├── common/            home, about
+├── accounts/          login, registration, profile, password and account pages; reset emails
 ├── categories/        type_list, type_detail, type_form, type_confirm_delete
 ├── tags/              tag_list, tag_detail, tag_form, tag_confirm_delete
 └── transactions/      transaction_list, transaction_month, transaction_detail,
                        transaction_form, transaction_confirm_delete
 ```
 
-That is 16 page templates, 14 of them dynamic, plus the base layout and nine partials. Every page extends `base.html`, so the navbar and footer appear everywhere, and every page is reachable through links.
+Account authentication pages extend `accounts/auth_base.html`, which extends
+`base.html`; the navbar and footer are shared across pages.

@@ -65,6 +65,11 @@ values quoted as in the example file. Do not commit or share `.env.local`.
 `.env.local.example` is only a template; editing it does not change the
 existing `.env.local` used by the scripts.
 
+Add `RESEND_API_KEY` to `.env.local` for production email. Verify the
+`budgie.site` domain in Resend before sending from `noreply@budgie.site`.
+Keep the API key private. After changing it on an existing deployment,
+recreate the web container with `./forge.sh up -d --wait web` to apply it.
+
 The production domain, allowed host, HTTPS settings and certificate volume
 names are in `env/prod/.env`. They are set for `budgie.site`; update `DOMAIN`
 there if deploying another domain. `CERTBOT_EMAIL` is optional and can be set
@@ -182,6 +187,14 @@ It rotates `logs/*.log` weekly and keeps eight compressed weeks.
 - **nginx does not start:** inspect `./forge.sh logs nginx` and
   `logs/certs.log`. Bootstrap restores a temporary certificate if issuance
   fails before Certbot creates a managed certificate.
+- **Reset email missing:** check the Resend Emails dashboard and the recipient's
+  spam folder. Confirm the domain is verified and the web container was
+  recreated after setting `RESEND_API_KEY`; check `./forge.sh logs web` for
+  SMTP errors. Reset requests for unknown or inactive accounts show the same
+  confirmation page but do not send email.
+- **HTTP 429 on an authentication page:** nginx limits requests to login,
+  registration and password-reset routes by client IP. Wait before retrying;
+  limited requests are recorded in nginx logs.
 
 Do not run `./forge.sh down --volumes` or remove the production volumes during
 routine operations. That can delete the database, media, or certificates.

@@ -16,7 +16,10 @@ Amounts are always positive. A 50 € grocery bill and a 50 € salary are both 
 
 ## First Steps
 
-Register from the login page and sign in first. Each account has its own types, tags and transactions. Every step below starts from a link in the navbar or on the home page.
+Select **Log in**, then **Register**, and enter your email and password. You are
+signed in after registering; use your email and password to log in later.
+Each account has its own types, tags and transactions, including starter types
+and tags. Every step below starts from a link in the navbar or on the home page.
 
 1. **Create a type.** Open **Types** and add a type such as `Freelance` or `Groceries`.
 2. **Create a tag (optional).** Open **Tags**, then add one. Type `Summer Trip` and it is saved as `summer-trip`.
@@ -24,6 +27,24 @@ Register from the login page and sign in first. Each account has its own types, 
 4. **Review the month.** Use **This month** on the home page, then Previous / Next to move between months.
 
 ![Adding a transaction](../screenshots/transaction-form.png)
+
+## Your Account
+
+Open the user menu in the navbar to view or edit your profile, change your
+password, or log out. A profile can have a display name and a JPEG, PNG or WebP
+picture up to 2 MB. Profile pictures are served as public media; do not upload
+anything private. Available menu options depend on your permissions.
+
+If you forget your password, select **Forgot password?** on the login page,
+enter your email, and follow the link in the message to set a new password.
+The confirmation page looks the same whether or not an account exists. In
+development, find the message in Mailpit rather than your inbox. Used or
+expired links cannot be reused; request another if needed.
+
+To delete a non-staff account, choose **Delete account** from the user menu and
+confirm with your current password. This permanently deletes the account,
+profile, picture, transactions, types and tags. Staff accounts cannot use
+self-service deletion.
 
 ## The Month Page
 

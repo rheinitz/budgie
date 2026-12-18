@@ -24,6 +24,8 @@ Budgie tracks a budget one month at a time. Every amount belongs to one of four 
 Create **types** such as Salary, Groceries or ETF, each inside one of four fixed **categories**: Income, Expenses, Savings and Investments. Log **transactions** against them, optionally with **tags** like `summer-trip`. Each month page then shows the totals, the net amount and your savings rate.
 
 - Monthly totals, net and savings rate, with previous and next month navigation
+- Email-based accounts with private budgets, profiles and password recovery
+- Permission-based member and staff roles
 - Tags that group spending across categories and months
 - Search, filters, sorting and pagination over all transactions
 - Server-side validation with clear messages, and protected deletes
@@ -61,7 +63,7 @@ For a local demo, you can use the copied `.env.local` unchanged and start the st
 
 The example secrets are public and insecure. Replace them before using real data or deploying the app; see the [installation guide](docs/getting-started/installation.md) for existing database volumes.
 
-Open <http://127.0.0.1:8080/>, register via the login page, and create your first type. Each account has its own budget. If PostgreSQL port 5432 is already in use, change `POSTGRES_HOST_PORT` in `env/dev/.env` before starting. See the [installation guide](docs/getting-started/installation.md) for configuration and troubleshooting, and the [user guide](docs/getting-started/user-guide.md) for a first walk through.
+Open <http://127.0.0.1:8080/> and register via the login page. Each account has its own budget and starter types and tags. Development email is captured by Mailpit at <http://127.0.0.1:8025/>. If PostgreSQL port 5432 is already in use, change `POSTGRES_HOST_PORT` in `env/dev/.env` before starting. See the [installation guide](docs/getting-started/installation.md) for configuration and troubleshooting, and the [user guide](docs/getting-started/user-guide.md) for a first walk through.
 
 ## Documentation
 

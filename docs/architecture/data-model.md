@@ -6,11 +6,21 @@
 
 ```mermaid
 erDiagram
+    USER ||--|| PROFILE : "has"
     USER ||--o{ TYPE : "owns"
     USER ||--o{ TAG : "owns"
     USER ||--o{ TRANSACTION : "owns"
     TYPE ||--o{ TRANSACTION : "has"
     TAG }o--o{ TRANSACTION : "labels"
+    USER {
+        string email "unique, case-insensitive"
+        boolean is_active
+        boolean is_staff
+    }
+    PROFILE {
+        string display_name "optional"
+        string avatar "optional public media"
+    }
     TYPE {
         string category "income, expense, savings or investments"
         string name "2-40 chars, unique per owner and category"
@@ -28,8 +38,20 @@ erDiagram
 
 - **Transaction to Type** is many-to-one with `on_delete=RESTRICT`: a type that still has transactions cannot be deleted.
 - **Transaction to Tag** is many-to-many and optional. Deleting a tag removes only the links.
-- Each budget record belongs to a user; deleting the user deletes their budget. Forms only offer that user's types and tags.
+- Each `Type`, `Tag` and `Transaction` has a required `owner` foreign key to `settings.AUTH_USER_MODEL`; deleting the user deletes their budget. Forms only offer that user's types and tags.
+- Each user has one profile, created when the user is created and deleted with the user.
 - All three models inherit `created_at` and `updated_at` from the abstract `TimeStampMixin` in `apps/common/models.py`.
+
+## User and Profile
+
+`apps/accounts/models.py` defines the custom `User` and `Profile` models.
+Users sign in with their unique email address, enforced case-insensitively;
+passwords are stored as hashes. New non-staff users receive the Members role.
+
+`Profile` has an optional display name and avatar. Its name falls back to the
+part of the email before `@`. Avatars must be valid JPEG, PNG or WebP files up
+to 2 MB; they are public media, not private files. Profile timestamps come from
+`TimeStampMixin`.
 
 ## Category
 

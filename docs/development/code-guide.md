@@ -27,7 +27,7 @@ How the code is organized and the conventions new code should follow. For the wo
 | `OwnerQuerysetMixin`, `OwnerFormMixin` | `apps/common/mixins.py` | Scope views and supply the current user to forms |
 | `BootstrapFormMixin` | `apps/common/forms.py` | Adds `form-control` or `form-select` to every widget |
 | `DisabledFieldsMixin` | `apps/common/forms.py` | Disables every field; turns a model form into a read-only delete form |
-| `DeleteFormInstanceMixin` | `apps/common/mixins.py` | Passes `instance=self.object` to a `DeleteView` form |
+| `OwnerDeleteView` | `apps/common/mixins.py` | Scopes delete views to the owner and passes the instance and owner to the form |
 | `MonthMixin` | `apps/common/mixins.py` | Validates `year` / `month` in `dispatch()` and adds previous and next months to the context |
 | `TransactionMonthRedirectMixin` | `apps/transactions/mixins.py` | Sends the user to the transaction's month after create, edit or delete |
 | `get_month_start_or_404`, `shift_month` | `apps/common/utils.py` | Month arithmetic without extra packages |
@@ -41,6 +41,24 @@ A delete form is one line because the mixins do the work:
 class TypeDeleteForm(DisabledFieldsMixin, TypeForm):
     pass
 ```
+
+## Access and Ownership
+
+`LoginRequiredMiddleware` protects views by default. Mark deliberately public
+function views with `login_not_required`, or decorate a class-based view's
+`dispatch` using `method_decorator`. Django's authentication views handle
+their own public access.
+
+Use `PermissionRequiredMixin` with the appropriate permission on budget
+class-based views. Combine it with `OwnerQuerysetMixin` to scope reads and
+edits, and `OwnerFormMixin` to pass the current user to forms. `OwnedFormMixin`
+sets the owner before model validation; transaction forms also restrict
+related type and tag choices. `OwnerDeleteView` combines these ownership
+helpers for delete confirmations.
+
+Templates use `perms` to hide unavailable links, but the view must enforce the
+permission and ownership checks independently. Admin access follows its own
+permissions and is not owner-scoped. See the [role matrix](../architecture/overview.md#roles-and-access).
 
 ## Forms
 

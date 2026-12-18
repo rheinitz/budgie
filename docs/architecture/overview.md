@@ -26,7 +26,7 @@ Browser → nginx → Gunicorn / Django → PostgreSQL
 
 nginx serves static and media files and forwards application requests to the web service. On startup, the web container waits for PostgreSQL, runs migrations and applies new SQL seed files, collects static files, and starts Gunicorn. An advisory lock serializes preparation when multiple web containers start together.
 
-The root `compose.yml` defines the shared services. `forge.sh` selects `env/dev/compose.yml` or `env/prod/compose.yml` based on `APP_ENV` in `.env.local`; the selected overlay adds environment-specific settings. Development mounts the source and publishes PostgreSQL and nginx on localhost. Production keeps web and PostgreSQL on an internal network and connects nginx to a separate edge network.
+The root `compose.yml` defines the shared services. `forge.sh` selects `env/dev/compose.yml` or `env/prod/compose.yml` based on `APP_ENV` in `.env.local`; the selected overlay adds environment-specific settings. Development mounts the source and publishes PostgreSQL and nginx on localhost. Production keeps PostgreSQL on the internal app network; nginx and web also join the edge network, allowing web to reach Resend SMTP.
 
 PostgreSQL data, collected static files and media each have named volumes. Development and production use different Compose project names and volumes. See the [installation guide](../getting-started/installation.md) for commands, seeds and production limitations.
 
@@ -40,9 +40,43 @@ Each app has one responsibility.
 | `categories` | The fixed `Category` choices and the `Type` model with full CRUD under `/types/`. |
 | `tags` | The `Tag` model with full CRUD under `/tags/`. |
 | `transactions` | The `Transaction` model, its chainable QuerySet, the totals object, full CRUD, the month page and the filtered list. |
-| `accounts` | Email-based accounts, profiles, registration and login. |
+| `accounts` | Email-based users, profiles, authentication, password reset and roles. |
 
-Budget views limit data to the signed-in owner. Django admin users with budget permissions can still manage all users' budget records; uploaded media is served separately by nginx.
+## Roles and Access
+
+`LoginRequiredMiddleware` makes views private by default. Home, about, theme
+switching, login, registration and password reset are public. Budget views
+check the relevant permission and scope records to the signed-in owner; forms
+also restrict type and tag choices to that owner.
+
+The groups below are synchronized from `accounts.roles.ROLE_PERMISSIONS` after
+migrations. A new non-staff user joins Members. Permissions from multiple groups
+are combined; staff status is separately required to enter Django admin.
+
+| Group | Budget permissions | Account and admin permissions |
+| --- | --- | --- |
+| Members | View and edit own types, tags and transactions | View and edit own profile; delete own non-staff account |
+| Read-only members | View own types, tags and transactions | View own profile |
+| Support | None | View users and profiles; change a user's active status in admin |
+| Auditors | View budget records | View users, profiles, groups and admin logs |
+
+Budget views always use the current owner, including for staff. Admin is
+different: staff with budget permissions can view or manage records across
+owners according to their permissions. Superusers have all permissions.
+Uploaded profile pictures are served as public media by nginx, not protected by
+budget ownership checks.
+
+## Signals
+
+| Signal | Sender | Effect |
+| --- | --- | --- |
+| `post_save` | User | Create a profile and starter types and tags for each new user; assign Members to new non-staff, non-superusers |
+| `post_migrate` | `AccountsConfig` | Synchronize role group permissions |
+| `pre_save`, `post_save`, `post_delete` | Profile | Remember replaced avatars and delete replaced or removed files after the database transaction commits |
+
+The user-creation receivers skip raw saves. Bulk user creation, queryset
+`update()` and raw SQL do not emit these model save signals, so they bypass
+the corresponding setup.
 
 ## Dependencies
 
@@ -53,6 +87,7 @@ flowchart LR
     transactions --> common
     categories --> common
     tags --> common
+    accounts --> common
 ```
 
 - `common` never imports a feature app.
@@ -77,7 +112,7 @@ sequenceDiagram
     Gunicorn->>URLconf: Pass request to Django
     URLconf->>View: include("apps.transactions.urls") matches year=2026, month=11
     View->>View: MonthMixin.dispatch() validates the month or raises Http404
-    View->>QS: for_month(2026, 11).with_related()
+    View->>QS: filter by owner, then for_month(2026, 11).with_related()
     View->>QS: totals() runs one GROUP BY query
     View->>Template: transactions, totals, previous and next month
     Template-->>Gunicorn: HTML
@@ -101,8 +136,9 @@ Budgie/
 │   ├── common/          views, urls, mixins, forms, utils, constants, context_processors, templatetags/
 │   ├── categories/      choices, models, forms, views, urls, admin
 │   ├── tags/            choices, models, forms, views, urls, admin
-│   └── transactions/    models, querysets, totals, validators, choices, mixins, forms, views, urls, admin
-├── templates/       base.html, 404.html, partials/, common/, categories/, tags/, transactions/
+│   ├── transactions/    models, querysets, totals, validators, choices, mixins, forms, views, urls, admin
+│   └── accounts/        users, profiles, roles, signals, forms, views, urls, admin
+├── templates/       base.html, error pages, partials/ and app templates including accounts/
 ├── static/          css/ (theme, layout, components, pages), images/favicon.png
 ├── docker/          nginx, web and PostgreSQL container files and SQL seeds
 ├── env/             dev and prod settings and Compose overlays

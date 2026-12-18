@@ -35,9 +35,13 @@ The last file provides values such as host ports, allowed hosts, debug mode and 
 ./forge.sh ps
 ```
 
-Open <http://127.0.0.1:8080/> or use the nginx port you configured. Startup waits for PostgreSQL, runs migrations and SQL seeds, collects static files, and starts Gunicorn. The first run may take longer while images are built.
+Open <http://127.0.0.1:8080/> or use the nginx port you configured. Startup waits for PostgreSQL, runs migrations and any SQL seeds, collects static files, and starts Gunicorn. The first run may take longer while images are built.
 
-A new account starts with no types, tags or transactions. See the [User Guide](user-guide.md) for a first walk through.
+A new account receives starter types and tags but no transactions. See the [User Guide](user-guide.md) for a first walk through.
+
+Development email, including password resets, is captured by Mailpit at
+<http://127.0.0.1:8025/>. It is not sent to the recipient's inbox. Change
+`MAILPIT_UI_PORT` in `env/dev/.env` if port 8025 is in use.
 
 ## Common Commands
 
@@ -56,6 +60,12 @@ Run these from the project root:
 ```
 
 `manage` runs a Django management command in the web container. `psql` opens the PostgreSQL prompt; `shell` opens a shell in the web container. The Django admin is at `/admin/`.
+
+To grant a staff role, log in to the admin as a superuser, open the user, enable
+**Staff status**, and select **Support** or **Auditors** under **Groups**. Remove
+the **Members** group if its budget-editing permissions are not intended:
+permissions from multiple groups are combined. See the
+[role matrix](../architecture/overview.md#roles-and-access) for what each role grants.
 
 Use `./forge.sh stop` to stop containers without removing them and `./forge.sh start` to start them again. `./forge.sh down` removes the containers and networks but keeps named volumes; `./forge.sh up --wait` recreates the stack. Do not pass `--volumes` to `down` unless you intend to delete its database and other named-volume data.
 
@@ -80,8 +90,7 @@ allow both through the server firewall and security group.
 
 The production settings configure `budgie.site`, HTTPS, secure cookies and
 Resend SMTP. Add `RESEND_API_KEY` to `.env.local` and verify
-`noreply@budgie.site` with Resend before sending production email. Development
-email is captured by Mailpit at <http://127.0.0.1:8025>.
+the `budgie.site` domain with Resend before sending from `noreply@budgie.site`.
 Follow the [Production Deployment](../deployment/production.md) guide to
 prepare the server, bootstrap its certificate and configure automatic renewal.
 

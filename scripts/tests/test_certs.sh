@@ -55,7 +55,7 @@ ENV
     cat > "${TEST_ROOT}/env/prod/.env" <<'ENV'
 export DOMAIN="example.test"
 export CERTBOT_EMAIL="${TEST_EMAIL:-}"
-export CERTBOT_STAGING="${TEST_STAGING:-false}"
+export CERTBOT_STAGING="${CERTBOT_STAGING:-false}"
 ENV
 
     cat > "${TEST_ROOT}/forge.sh" <<'FORGE'
@@ -157,7 +157,7 @@ test_environment() {
     TEST_APP_ENV=dev run_certs 3 bootstrap
     assert_not_called "ensure-certificate-volumes"
 
-    TEST_STAGING=invalid run_certs 3 issue
+    CERTBOT_STAGING=invalid run_certs 3 issue
     assert_not_called "certbot"
 }
 
@@ -170,9 +170,12 @@ test_issue() {
     assert_logged "[INFO] Running issue for example.test"
     assert_logged "[INFO] Completed issue for example.test"
 
-    TEST_EMAIL="test@example.test" TEST_STAGING=true run_certs 0 issue
+    TEST_EMAIL="test@example.test" CERTBOT_STAGING=true run_certs 0 issue
     assert_called "--email test@example.test --staging"
     assert_not_called "--register-unsafely-without-email"
+
+    CERTBOT_STAGING=true run_certs 0 issue
+    assert_called "--staging"
 
     TEST_FAIL="certbot certonly" run_certs 5 issue
     assert_not_called "exec -T nginx"

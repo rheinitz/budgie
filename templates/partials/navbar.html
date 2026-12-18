@@ -120,6 +120,13 @@
                                         </a>
                                     </li>
                                 {% endif %}
+                                {% if perms.reports.view_export %}
+                                    <li>
+                                        <a class="dropdown-item" href="{% url 'reports:export_list' %}">
+                                            Exports
+                                        </a>
+                                    </li>
+                                {% endif %}
                                 <li>
                                     <a
                                         class="dropdown-item"

@@ -21,7 +21,9 @@ These keep the project within its scope. Please discuss before breaking one.
 - **Keep seeds deliberate.** Use numbered SQL files in `docker/postgres/seed/` for shared defaults or corrections; applied files are tracked by name and are not rerun when edited. Per-user starter types and tags are created when a user is created, not by global SQL seeds.
 - **Protect private data.** Views require login by default. Budget views must also check permissions and scope records and form choices to the current owner; hiding a link is not access control.
 - **Protect API data.** Use `BudgetApiMixin` for budget endpoints, restrict related IDs to the caller, and test authorization and ownership.
-- **Keep JavaScript minimal.** Quick add uses a plain script without a build step; keep the regular form workflow usable without JavaScript.
+- **Keep JavaScript minimal.** Quick add and the export status page use plain scripts without a build step; keep every workflow usable without JavaScript.
+- **Keep tasks safe to repeat.** New Celery tasks take IDs, not model instances, are enqueued with `transaction.on_commit`, and are idempotent, because a crashed task runs again.
+- **Async views return JSON only.** Use them only for requests that mostly wait, such as health checks or long polling; pages stay synchronous.
 - **No new packages** beyond those in `requirements.txt` without agreement in an issue first.
 - **Never commit** `.env.local`, database data, the virtual environment or local notes. The shared `.env` and `env/*/.env` files contain non-sensitive settings and are tracked.
 

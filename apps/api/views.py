@@ -3,7 +3,9 @@ from typing import cast
 
 # Pylance's bundled Django stubs omit this decorator.
 from django.contrib.auth.decorators import login_not_required  # pyright: ignore[reportAttributeAccessIssue]
-from drf_spectacular.utils import OpenApiParameter, extend_schema
+from django.utils.cache import add_never_cache_headers
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from rest_framework import generics, status
 from rest_framework.authtoken.models import Token
 from rest_framework.decorators import api_view
@@ -16,6 +18,7 @@ from rest_framework.views import APIView
 
 from apps.api.mixins import ApiLoginNotRequiredMixin, BudgetApiMixin
 from apps.api.serializers import (
+    ExportSerializer,
     MonthSummarySerializer,
     TagSerializer,
     TokenRequestSerializer,
@@ -26,6 +29,10 @@ from apps.api.serializers import (
 )
 from apps.categories.models import Type
 from apps.common.utils import get_month_start_or_404, shift_month
+from apps.reports.choices import ExportStatus
+from apps.reports.downloads import accel_response
+from apps.reports.models import Export
+from apps.reports.services import ExportLimitReached, request_export
 from apps.tags.models import Tag
 from apps.transactions.models import Transaction
 
@@ -42,6 +49,7 @@ def api_root(request):
         "summary": reverse(
             "api:summary", kwargs={"year": today.year, "month": today.month}, request=request
         ),
+        "exports": reverse("api:export-list", request=request),
         "token": reverse("api:token", request=request),
     })
 
@@ -95,13 +103,7 @@ class TransactionListCreateView(BudgetApiMixin, generics.ListCreateAPIView):
         filters.is_valid(raise_exception=True)
         values = filters.validated_data
         assert isinstance(values, dict)
-        return (
-            queryset.search(values.get("q", ""))
-            .in_category(values.get("category", ""))
-            .with_tag(values.get("tag"))
-            .between(values.get("start"), values.get("end"))
-            .order_by(values.get("sort", "-date"), "-pk")
-        )
+        return queryset.apply_filters(values)
 
     def perform_create(self, serializer):
         serializer.save(owner=self.request.user)
@@ -146,6 +148,55 @@ class MonthSummaryView(BudgetApiMixin, generics.GenericAPIView):
             "next": link(1),
         }
         return Response(MonthSummarySerializer(data).data)
+
+
+class ExportListCreateView(BudgetApiMixin, generics.ListCreateAPIView):
+    queryset = Export.objects.all()
+    serializer_class = ExportSerializer
+    throttle_scope = "exports"
+
+    def get_throttles(self):
+        throttles = super().get_throttles()
+        # Only requesting an export counts against the hourly limit.
+        if self.request.method == "POST":
+            throttles.append(ScopedRateThrottle())
+        return throttles
+
+    @extend_schema(
+        responses={
+            202: ExportSerializer,
+            409: OpenApiResponse(description="Too many exports are already in progress."),
+        },
+    )
+    def post(self, request, *args, **kwargs):
+        return super().post(request, *args, **kwargs)
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            export = request_export(request.user, serializer.validated_data["filters"])
+        except ExportLimitReached as error:
+            return Response({"detail": str(error)}, status=status.HTTP_409_CONFLICT)
+        data = self.get_serializer(export).data
+        # 202: the worker builds the file later; poll the Location for its status.
+        return Response(data, status=status.HTTP_202_ACCEPTED, headers={"Location": data["url"]})
+
+
+class ExportDetailView(BudgetApiMixin, generics.RetrieveAPIView):
+    queryset = Export.objects.all()
+    serializer_class = ExportSerializer
+
+
+class ExportDownloadView(BudgetApiMixin, generics.GenericAPIView):
+    queryset = Export.objects.filter(status=ExportStatus.READY)
+    serializer_class = ExportSerializer
+
+    @extend_schema(responses={(200, "text/csv"): OpenApiTypes.BINARY})
+    def get(self, request, pk):
+        response = accel_response(self.get_object())
+        add_never_cache_headers(response)
+        return response
 
 
 class AuthTokenView(ApiLoginNotRequiredMixin, APIView):

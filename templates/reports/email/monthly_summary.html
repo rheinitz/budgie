@@ -1,0 +1,49 @@
+{% load budgie_tags %}<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Your Budgie summary for {{ summary.month_start|date:"F Y" }}</title>
+</head>
+<body style="margin: 0; padding: 24px; background: #f4f6f8; font-family: Arial, Helvetica, sans-serif; color: #1f2933;">
+    <div style="max-width: 480px; margin: 0 auto; padding: 24px; background: #ffffff; border-radius: 8px;">
+        <h1 style="margin: 0 0 8px; font-size: 20px;">{{ summary.month_start|date:"F Y" }}</h1>
+        <p style="margin: 0 0 16px;">Hi {{ user.profile.name }}, here is your budget for the month.</p>
+        <table style="width: 100%; border-collapse: collapse; font-size: 15px;">
+            <tr>
+                <td style="padding: 6px 0;">Transactions</td>
+                <td style="padding: 6px 0; text-align: right;">{{ summary.count }}</td>
+            </tr>
+            <tr>
+                <td style="padding: 6px 0;">Income</td>
+                <td style="padding: 6px 0; text-align: right; color: #198754;">{{ summary.totals.income|money }}</td>
+            </tr>
+            <tr>
+                <td style="padding: 6px 0;">Expenses</td>
+                <td style="padding: 6px 0; text-align: right; color: #dc3545;">{{ summary.totals.expenses|money }}</td>
+            </tr>
+            <tr>
+                <td style="padding: 6px 0;">Savings</td>
+                <td style="padding: 6px 0; text-align: right;">{{ summary.totals.savings|money }}</td>
+            </tr>
+            <tr>
+                <td style="padding: 6px 0;">Investments</td>
+                <td style="padding: 6px 0; text-align: right;">{{ summary.totals.investments|money }}</td>
+            </tr>
+            <tr>
+                <td style="padding: 6px 0; border-top: 1px solid #d9dee3; font-weight: bold;">Net</td>
+                <td style="padding: 6px 0; border-top: 1px solid #d9dee3; text-align: right; font-weight: bold;">{{ summary.totals.net|money }}</td>
+            </tr>
+            <tr>
+                <td style="padding: 6px 0;">Savings rate</td>
+                <td style="padding: 6px 0; text-align: right;">{% if summary.totals.savings_rate is None %}-{% else %}{{ summary.totals.savings_rate }}%{% endif %}</td>
+            </tr>
+        </table>
+        <p style="margin: 24px 0;">
+            <a href="{{ summary.month_url }}" style="display: inline-block; padding: 10px 16px; background: #0d6efd; color: #ffffff; text-decoration: none; border-radius: 6px;">See the month</a>
+        </p>
+        <p style="margin: 0; font-size: 13px; color: #6c757d;">
+            You get this email once a month. <a href="{{ summary.profile_url }}" style="color: #6c757d;">Turn it off on your profile</a>.
+        </p>
+    </div>
+</body>
+</html>

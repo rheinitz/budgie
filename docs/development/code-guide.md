@@ -8,7 +8,8 @@ How the code is organized and the conventions new code should follow. For the wo
 
 - **PEP 8**, with imports grouped as standard library, third-party, then local.
 - **Type hints** on every function and method.
-- **Class-based views** by default. Function views only where there is no fitting generic view: `current_month` and `set_theme`.
+- **Class-based views** by default. Function views only where there is no fitting generic view: `current_month`, `set_theme` and the async `health` and `export_status`.
+- **Async views return JSON** and are only for requests that mostly wait on the network. See [Background Tasks](../architecture/background-tasks.md#async-views).
 - **Rules live in models** (validators, `clean()`, `Meta`), **query logic in `TransactionQuerySet`**, **presentation in templates**.
 - **Explicit `fields`** in every `ModelForm`, never `"__all__"`. Timestamps are never form fields.
 - **Money is `Decimal`**, created from strings: `Decimal("0.01")`, never `Decimal(0.01)`.
@@ -25,7 +26,7 @@ How the code is organized and the conventions new code should follow. For the wo
 | `OwnedMixin` | `apps/common/models.py` | Abstract model adding a required user owner |
 | `OwnedFormMixin` | `apps/common/forms.py` | Sets the owner before model validation |
 | `OwnerQuerysetMixin`, `OwnerFormMixin` | `apps/common/mixins.py` | Scope views and supply the current user to forms |
-| `BootstrapFormMixin` | `apps/common/forms.py` | Adds `form-control` or `form-select` to every widget |
+| `BootstrapFormMixin` | `apps/common/forms.py` | Adds `form-control`, `form-select` or `form-check-input` to every widget |
 | `DisabledFieldsMixin` | `apps/common/forms.py` | Disables every field; turns a model form into a read-only delete form |
 | `OwnerDeleteView` | `apps/common/mixins.py` | Scopes delete views to the owner and passes the instance and owner to the form |
 | `MonthMixin` | `apps/common/mixins.py` | Validates `year` / `month` in `dispatch()` and adds previous and next months to the context |
@@ -34,6 +35,9 @@ How the code is organized and the conventions new code should follow. For the wo
 | `money` filter | `apps/common/templatetags/budgie_tags.py` | Formats a number as `1,234.56 €`; returns an empty string for bad input |
 | `totals_cards` inclusion tag | `apps/common/templatetags/budgie_tags.py` | Renders the six totals cards and the allocation bar from a `CategoryTotals` |
 | `theme` context processor | `apps/common/context_processors.py` | Exposes `theme` and `other_theme` to every template |
+| `filter_values` | `apps/transactions/forms.py` | Turns cleaned list filters into JSON-friendly values for hidden inputs and exports |
+| `request_export` | `apps/reports/services.py` | Checks the export limit, creates the export and queues its task after commit |
+| `accel_response` | `apps/reports/downloads.py` | Hands a private file to nginx with `X-Accel-Redirect` after the view has checked access |
 
 A delete form is one line because the mixins do the work:
 
@@ -82,9 +86,29 @@ and test both allowed and denied access. Update the schema and run
 | `TypeForm` | Locks `category` once the type has transactions; a disabled field ignores tampered POST data |
 | `TagForm` | `clean_name()` lowercases the name and joins words with hyphens before the model's pattern check |
 | `TransactionForm` | `step="0.01"` but no HTML `min` or `max`, so the server's error messages are the ones the user sees |
-| `TransactionFilterForm` | A plain `forms.Form` used with GET; `clean()` rejects a start date after the end date |
+| `TransactionFilterForm` | A plain `forms.Form` used with GET; `clean()` rejects a start date after the end date. Exports reuse it, so they follow the same rules |
 
 Every form sets labels, placeholders where useful, help texts and custom error messages in `Meta`. The shared `partials/form_fields.html` renders fields, help text and errors the same way everywhere.
+
+## Background Tasks
+
+Write tasks with `@shared_task` in the app's `tasks.py`:
+
+- Pass IDs and primitives, never model instances. Messages are JSON only.
+- Enqueue from views with `transaction.on_commit`, so the worker never looks for
+  a row that is not committed yet.
+- Make every task idempotent. Tasks are acknowledged after they finish, so a
+  crash runs them again.
+- Retry only errors that a retry can fix, with `autoretry_for`, backoff and
+  `max_retries`. Mark the record failed with a short, user-safe message and log
+  the traceback.
+
+`config.test_runner.BudgieTestRunner` points the cache at Redis DB 3 and
+Celery at an in-memory broker. Call task functions directly in tests; patch
+`apply_async` or `delay` in view tests and run commit hooks with
+`captureOnCommitCallbacks(execute=True)`. Test async views with
+`self.async_client` in `async def` tests. See
+[Background Tasks](../architecture/background-tasks.md#testing).
 
 ## Theme Switch without JavaScript
 

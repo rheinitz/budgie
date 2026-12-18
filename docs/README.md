@@ -7,7 +7,7 @@ Start with the [project README](../README.md) for a quick look. These pages go d
 | Page | What it covers |
 | --- | --- |
 | [Installation](getting-started/installation.md) | Container setup, configuration and troubleshooting |
-| [User Guide](getting-started/user-guide.md) | Accounts, types, tags, transactions and the month page |
+| [User Guide](getting-started/user-guide.md) | Accounts, types, tags, transactions, the month page, exports and summary emails |
 
 ## Deployment
 
@@ -22,7 +22,8 @@ Start with the [project README](../README.md) for a quick look. These pages go d
 | [Overview](architecture/overview.md) | Apps, dependencies, the request flow and the project layout |
 | [Data Model](architecture/data-model.md) | Models, relations, validation rules and how totals are calculated |
 | [URLs, Views and Templates](architecture/urls-and-views.md) | Every route, the view behind it and the template it renders |
-| [REST API](architecture/api.md) | API endpoints, authentication, filtering and throttling |
+| [REST API](architecture/api.md) | API endpoints, authentication, filtering, exports and throttling |
+| [Background Tasks](architecture/background-tasks.md) | Redis, Celery tasks and schedule, exports, async views and how to test them |
 
 ## Development
 

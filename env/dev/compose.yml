@@ -5,6 +5,10 @@ services:
     ports:
       - "127.0.0.1:${POSTGRES_HOST_PORT}:5432"
 
+  redis:
+    ports:
+      - "127.0.0.1:${REDIS_HOST_PORT}:6379"
+
   web:
     build:
       target: dev
@@ -13,6 +17,25 @@ services:
     depends_on:
       mailpit:
         condition: service_healthy
+
+  worker:
+    volumes:
+      - .:/app
+    # Restart the worker when Python files change, like Gunicorn's reload.
+    command:
+      - watchfiles
+      - --filter
+      - python
+      - celery -A config worker --loglevel ${CELERY_LOG_LEVEL} --concurrency ${CELERY_CONCURRENCY} --hostname worker@%h --queues celery,exports
+      - apps
+      - config
+    depends_on:
+      mailpit:
+        condition: service_healthy
+
+  beat:
+    volumes:
+      - .:/app
 
   nginx:
     build:

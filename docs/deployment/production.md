@@ -60,15 +60,18 @@ separate random values. Generate a value with:
 python3 -c 'import secrets; print(secrets.token_urlsafe(50))'
 ```
 
-Run it once for `DJANGO_SECRET_KEY` and again for `POSTGRES_PASSWORD`. Keep the
-values quoted as in the example file. Do not commit or share `.env.local`.
+Run it once each for `DJANGO_SECRET_KEY`, `POSTGRES_PASSWORD` and
+`REDIS_PASSWORD`. Keep the values quoted as in the example file.
+When upgrading an existing deployment, add `REDIS_PASSWORD` to `.env.local`
+before pulling; `forge.sh` refuses to start without it. Do not commit or share `.env.local`.
 `.env.local.example` is only a template; editing it does not change the
 existing `.env.local` used by the scripts.
 
 Add `RESEND_API_KEY` to `.env.local` for production email. Verify the
 `budgie.site` domain in Resend before sending from `noreply@budgie.site`.
 Keep the API key private. After changing it on an existing deployment,
-recreate the web container with `./forge.sh up -d --wait web` to apply it.
+recreate the web and worker containers with `./forge.sh up -d --wait web worker`
+to apply it; the worker sends the monthly summary emails.
 
 The production domain, allowed host, HTTPS settings and certificate volume
 names are in `env/prod/.env`. They are set for `budgie.site`; update `DOMAIN`
@@ -82,6 +85,16 @@ resolved values:
 ```bash
 ./forge.sh config --quiet
 ```
+
+Redis writes its append-only file in the background. Allow memory overcommit on
+the host so those writes never fail under memory pressure:
+
+```bash
+echo 'vm.overcommit_memory = 1' | sudo tee /etc/sysctl.d/90-redis.conf
+sudo sysctl --system
+```
+
+`./forge.sh logs redis` warns about `vm.overcommit_memory` until it is set.
 
 ## 3. Start HTTPS
 
@@ -116,11 +129,38 @@ Check service health and open <https://budgie.site/>:
 ./forge.sh ps
 ```
 
-HTTP should redirect to HTTPS. Create the first administrator:
+`postgres`, `redis`, `web`, `worker` and `nginx` should be healthy and `beat`
+running. HTTP should redirect to HTTPS. Check the dependencies:
+
+```bash
+curl -s https://budgie.site/health/
+```
+
+It returns 200 with `"status": "ok"` when PostgreSQL, Redis and the worker
+answer, and 503 naming the failing check otherwise. Use it for uptime
+monitoring; nginx's `/healthz` only shows that nginx is up.
+
+Create the first administrator:
 
 ```bash
 ./forge.sh manage createsuperuser
 ```
+
+## Memory
+
+Each container has a memory limit in `env/prod/.env`:
+
+| Service | Limit |
+| --- | --- |
+| `web` | 1 GB |
+| `postgres` | 1 GB |
+| `worker` | 512 MB |
+| `redis` | 256 MB; Redis itself stops accepting writes at 200 MB (`REDIS_MAXMEMORY`) |
+| `nginx` | 256 MB |
+| `beat` | 192 MB |
+
+Together that is about 3.2 GB at the limits. Check actual use with
+`docker stats --no-stream` and choose an instance with headroom.
 
 ## 4. Renew certificates
 
@@ -192,9 +232,16 @@ It rotates `logs/*.log` weekly and keeps eight compressed weeks.
   recreated after setting `RESEND_API_KEY`; check `./forge.sh logs web` for
   SMTP errors. Reset requests for unknown or inactive accounts show the same
   confirmation page but do not send email.
+- **`/health/` returns 503:** the response names the failing check. For
+  `worker`, see `./forge.sh logs worker`; for `redis`, `./forge.sh logs redis`.
+  While Redis is down, signed-in pages return 500 because sessions are read
+  from it. Queued tasks survive a Redis restart.
+- **Summary email missing:** check `./forge.sh logs worker` for SMTP errors;
+  the worker sends these emails, not web.
 - **HTTP 429 on an authentication page:** nginx limits requests to login,
   registration and password-reset routes by client IP. Wait before retrying;
   limited requests are recorded in nginx logs.
 
 Do not run `./forge.sh down --volumes` or remove the production volumes during
-routine operations. That can delete the database, media, or certificates.
+routine operations. That can delete the database, media, exports, queued
+tasks, or certificates.

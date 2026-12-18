@@ -158,6 +158,9 @@ ENV/
 env.bak/
 venv.bak/
 
+# Private files such as exports, written by the containers.
+private/
+
 # Collected static files; only the placeholder is tracked.
 staticfiles/*
 !staticfiles/.gitkeep

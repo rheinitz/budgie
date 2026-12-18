@@ -28,6 +28,12 @@ EDIT_BUDGET = {
 }
 
 
+EXPORT_BUDGET = {
+    "reports.view_export",
+    "reports.add_export",
+}
+
+
 def group_permissions(role: Role) -> set[str]:
     group = Group.objects.get(name=role)
     return {
@@ -41,12 +47,12 @@ def group_permissions(role: Role) -> set[str]:
 class RoleGroupTests(TestCase):
     def test_groups_match_the_permission_matrix(self):
         expected = {
-            Role.MEMBERS: VIEW_BUDGET | EDIT_BUDGET | {
+            Role.MEMBERS: VIEW_BUDGET | EDIT_BUDGET | EXPORT_BUDGET | {
                 "accounts.delete_own_account",
                 "accounts.view_profile",
                 "accounts.change_profile",
             },
-            Role.READ_ONLY_MEMBERS: VIEW_BUDGET | {
+            Role.READ_ONLY_MEMBERS: VIEW_BUDGET | EXPORT_BUDGET | {
                 "accounts.view_profile",
             },
             Role.SUPPORT: {
@@ -55,6 +61,7 @@ class RoleGroupTests(TestCase):
                 "accounts.view_profile",
             },
             Role.AUDITORS: VIEW_BUDGET | {
+                "reports.view_export",
                 "accounts.view_user",
                 "accounts.view_profile",
                 "auth.view_group",

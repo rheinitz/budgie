@@ -49,6 +49,8 @@ COMMANDS:
   ensure-certificate-volumes
                     Create the production certificate volumes if missing
   psql [args]       Run psql in the postgres service
+  redis [args]      Run redis-cli in the redis service
+  celery [args]     Run a celery command in the worker service
   manage [args]     Run a Django management command
   shell [service]   Open a shell in a service (default: web)
   help              Show this help message
@@ -58,6 +60,8 @@ EXAMPLES:
   $(basename "$0") config --services
   $(basename "$0") up -d --build --wait
   $(basename "$0") psql -c 'SELECT version();'
+  $(basename "$0") redis ping
+  $(basename "$0") celery inspect ping
 
 REQUIREMENTS:
   - ${LOCAL_ENV_FILE} with every variable from ${EXAMPLE_ENV_FILE} filled in
@@ -101,7 +105,7 @@ parse_arguments() {
 
     case "${COMMAND}" in
         -h|--help) COMMAND="help" ;;
-        help|config|up|down|start|stop|restart|build|rebuild|ps|logs|exec|run|ensure-certificate-volumes|psql|manage|shell) ;;
+        help|config|up|down|start|stop|restart|build|rebuild|ps|logs|exec|run|ensure-certificate-volumes|psql|redis|celery|manage|shell) ;;
         *)
             usage >&2
             error "Unknown command: ${COMMAND}"
@@ -275,6 +279,25 @@ main() {
 
             compose exec "${exec_args[@]}" postgres \
                 psql -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" "${COMMAND_ARGS[@]}" || return 6
+            ;;
+        redis)
+            local exec_args=()
+
+            if [[ ! -t 0 || ! -t 1 ]]; then
+                exec_args=(-T)
+            fi
+
+            # REDISCLI_AUTH in the container supplies the password.
+            compose exec "${exec_args[@]}" redis redis-cli "${COMMAND_ARGS[@]}" || return 6
+            ;;
+        celery)
+            local exec_args=()
+
+            if [[ ! -t 0 || ! -t 1 ]]; then
+                exec_args=(-T)
+            fi
+
+            compose exec "${exec_args[@]}" worker celery -A config "${COMMAND_ARGS[@]}" || return 6
             ;;
         manage)
             local exec_args=()

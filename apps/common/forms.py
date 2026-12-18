@@ -12,7 +12,12 @@ class BootstrapFormMixin:
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
-            widget_class = "form-select" if isinstance(field.widget, forms.Select) else "form-control"
+            if isinstance(field.widget, forms.CheckboxInput):
+                widget_class = "form-check-input"
+            elif isinstance(field.widget, forms.Select):
+                widget_class = "form-select"
+            else:
+                widget_class = "form-control"
             current_class = field.widget.attrs.get("class", "")
             field.widget.attrs["class"] = f"{current_class} {widget_class}".strip()
 

@@ -11,8 +11,12 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
 import os
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
+
+from celery.schedules import crontab
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -71,6 +75,8 @@ LOCAL_APPS = [
     "apps.tags.apps.TagsConfig",
     "apps.transactions.apps.TransactionsConfig",
     "apps.api.apps.ApiConfig",
+    "apps.reports.apps.ReportsConfig",
+    # Last, so sync_role_groups() finds every other app's permissions.
     "apps.accounts.apps.AccountsConfig",
 ]
 
@@ -133,10 +139,55 @@ DATABASES: dict[str, dict[str, Any]] = {
         "PASSWORD": os.environ["POSTGRES_PASSWORD"],
         "HOST": os.environ["POSTGRES_HOST"],
         "PORT": os.environ["POSTGRES_PORT"],
-        "CONN_MAX_AGE": 60,
-        "CONN_HEALTH_CHECKS": True,
     }
 }
+
+# Under ASGI, persistent connections are not reused reliably, so web uses
+# psycopg's pool. Celery keeps persistent connections, because a pool's
+# background threads do not survive the prefork pool's fork().
+if os.environ.get("DJANGO_DB_POOL", "").lower() == "true":
+    DATABASES["default"]["CONN_MAX_AGE"] = 0
+    DATABASES["default"]["OPTIONS"] = {
+        "pool": {"min_size": 1, "max_size": 4, "timeout": 10},
+    }
+else:
+    DATABASES["default"]["CONN_MAX_AGE"] = 60
+    DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
+
+
+# Redis
+# https://redis.io/docs/latest/develop/clients/redis-py/
+
+# One Redis server, one logical database per use.
+REDIS_CACHE_DB = 0
+REDIS_BROKER_DB = 1
+REDIS_RESULT_DB = 2
+# Test runs only, so tests never flush the development cache.
+REDIS_TEST_DB = 3
+
+
+def redis_url(db: int) -> str:
+    password = quote(os.environ["REDIS_PASSWORD"], safe="")
+    return f"redis://:{password}@{os.environ['REDIS_HOST']}:{os.environ['REDIS_PORT']}/{db}"
+
+
+# Cache and sessions
+# https://docs.djangoproject.com/en/6.1/topics/cache/#redis
+# https://docs.djangoproject.com/en/6.1/topics/http/sessions/#using-cached-sessions
+
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": redis_url(REDIS_CACHE_DB),
+    }
+}
+
+# Sessions are read from Redis and written to Redis and PostgreSQL, so losing
+# or flushing Redis logs nobody out.
+SESSION_ENGINE = "django.contrib.sessions.backends.cached_db"
+
+# Points the cache at REDIS_TEST_DB while tests run.
+TEST_RUNNER = "config.test_runner.BudgieTestRunner"
 
 
 # Password hashing and validation
@@ -193,6 +244,22 @@ MEDIA_URL = "/media/"
 
 MEDIA_ROOT = BASE_DIR / "media"
 
+# Files that only their owner may download, never served under MEDIA_URL.
+PRIVATE_ROOT = BASE_DIR / "private"
+
+STORAGES = {
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+    },
+    "exports": {
+        "BACKEND": "apps.reports.storage.PrivateFileSystemStorage",
+        "OPTIONS": {"location": PRIVATE_ROOT / "exports"},
+    },
+}
+
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
@@ -204,6 +271,9 @@ EMAIL_USE_TLS = os.environ["EMAIL_USE_TLS"].lower() == "true"
 EMAIL_HOST_USER = os.environ["EMAIL_HOST_USER"]
 EMAIL_HOST_PASSWORD = os.environ["EMAIL_HOST_PASSWORD"]
 DEFAULT_FROM_EMAIL = os.environ["DEFAULT_FROM_EMAIL"]
+
+# Absolute links in emails sent outside a request, such as monthly summaries.
+SITE_URL = os.environ["SITE_URL"].rstrip("/")
 
 # Django REST framework
 # https://www.django-rest-framework.org/api-guide/settings/
@@ -227,6 +297,7 @@ REST_FRAMEWORK = {
         "anon": "30/minute",
         "user": "120/minute",
         "token": "5/minute",
+        "exports": "10/hour",
     },
     "NUM_PROXIES": 1,
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
@@ -237,6 +308,62 @@ SPECTACULAR_SETTINGS = {
     "DESCRIPTION": "Manage your budget with the Budgie API.",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
+}
+
+
+# Celery
+# https://docs.celeryq.dev/en/stable/django/first-steps-with-django.html
+# https://docs.celeryq.dev/en/stable/userguide/configuration.html
+
+CELERY_BROKER_URL = redis_url(REDIS_BROKER_DB)
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+# With acks_late, Redis hands an unacknowledged task to another worker after
+# this timeout. It must be longer than any task, or a running task starts twice.
+CELERY_BROKER_TRANSPORT_OPTIONS = {"visibility_timeout": 3600}
+CELERY_RESULT_BACKEND = redis_url(REDIS_RESULT_DB)
+CELERY_RESULT_EXPIRES = timedelta(days=1)
+
+# JSON only: tasks receive IDs and primitives, never pickled model instances.
+CELERY_ACCEPT_CONTENT = ["json"]
+CELERY_TASK_SERIALIZER = "json"
+CELERY_RESULT_SERIALIZER = "json"
+
+CELERY_TIMEZONE = TIME_ZONE
+
+# Acknowledge after the task finishes, so a task that crashes the worker runs
+# again. Every task is idempotent, so a second run is safe.
+CELERY_TASK_ACKS_LATE = True
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+CELERY_WORKER_CANCEL_LONG_RUNNING_TASKS_ON_CONNECTION_LOSS = True
+
+CELERY_TASK_SOFT_TIME_LIMIT = 240
+CELERY_TASK_TIME_LIMIT = 300
+
+# celery beat runs these in TIME_ZONE. Run exactly one beat process, or every
+# task runs once per beat.
+CELERY_BEAT_SCHEDULE = {
+    "clear-expired-sessions": {
+        "task": "apps.common.tasks.clear_expired_sessions",
+        "schedule": crontab(hour=3, minute=30),
+    },
+    "delete-expired-exports": {
+        "task": "apps.reports.tasks.delete_expired_exports",
+        "schedule": crontab(hour=3, minute=40),
+    },
+    "delete-orphaned-avatars": {
+        "task": "apps.accounts.tasks.delete_orphaned_avatars",
+        "schedule": crontab(hour=3, minute=50),
+    },
+    "send-monthly-summaries": {
+        "task": "apps.reports.tasks.send_monthly_summaries",
+        "schedule": crontab(hour=7, minute=0, day_of_month=1),
+    },
+}
+
+# Large exports get their own queue, so they never delay small tasks once more
+# workers exist. The worker consumes both queues.
+CELERY_TASK_ROUTES = {
+    "apps.reports.tasks.export_transactions": {"queue": "exports"},
 }
 
 

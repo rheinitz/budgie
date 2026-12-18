@@ -16,7 +16,12 @@ from apps.common.mixins import (
     OwnerQuerysetMixin,
 )
 from apps.transactions.choices import TransactionPageSize
-from apps.transactions.forms import TransactionDeleteForm, TransactionFilterForm, TransactionForm
+from apps.transactions.forms import (
+    TransactionDeleteForm,
+    TransactionFilterForm,
+    TransactionForm,
+    filter_values,
+)
 from apps.transactions.mixins import TransactionMonthRedirectMixin
 from apps.transactions.models import Transaction
 from apps.transactions.querysets import TransactionQuerySet
@@ -70,19 +75,16 @@ class TransactionListView(PermissionRequiredMixin, OwnerQuerysetMixin, ListView)
         queryset = super().get_queryset().with_related()
         if not self.filter_form.is_valid():
             return queryset
-        cleaned = self.filter_form.cleaned_data
-        return (
-            queryset.search(cleaned["q"])
-            .in_category(cleaned["category"])
-            .with_tag(cleaned["tag"])
-            .between(cleaned["start"], cleaned["end"])
-            .order_by(cleaned["sort"] or "-date", "-pk")
-        )
+        return queryset.apply_filters(self.filter_form.cleaned_data)
 
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
         context = super().get_context_data(**kwargs)
         context["filter_form"] = self.filter_form
         context["totals"] = self.object_list.totals()
+        # The export button sends the filters behind the list, without paging.
+        context["export_filters"] = (
+            filter_values(self.filter_form.cleaned_data) if self.filter_form.is_valid() else {}
+        )
         return context
 
 

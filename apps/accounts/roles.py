@@ -30,16 +30,24 @@ EDIT_BUDGET = [
     "transactions.delete_transaction",
 ]
 
+# An export is a read of your own budget, so viewers may request one.
+EXPORT_BUDGET = [
+    "reports.view_export",
+    "reports.add_export",
+]
+
 ROLE_PERMISSIONS = {
     Role.MEMBERS: [
         *VIEW_BUDGET,
         *EDIT_BUDGET,
+        *EXPORT_BUDGET,
         "accounts.delete_own_account",
         "accounts.view_profile",
         "accounts.change_profile",
     ],
     Role.READ_ONLY_MEMBERS: [
         *VIEW_BUDGET,
+        *EXPORT_BUDGET,
         "accounts.view_profile",
     ],
     Role.SUPPORT: [
@@ -49,6 +57,7 @@ ROLE_PERMISSIONS = {
     ],
     Role.AUDITORS: [
         *VIEW_BUDGET,
+        "reports.view_export",
         "accounts.view_user",
         "accounts.view_profile",
         "auth.view_group",

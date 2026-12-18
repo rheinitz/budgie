@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Export{% endblock %}
+
+{% block head %}
+    {% if export.is_active %}
+        {# Without JavaScript, the page reloads itself until the export finishes. #}
+        <noscript><meta http-equiv="refresh" content="3"></noscript>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    <h1>Export</h1>
+    <section
+        class="card page-card mb-3"
+        id="export-status"
+        data-status="{{ export.status }}"
+        data-active="{{ export.is_active|yesno:'true,false' }}"
+        data-status-url="{% url 'reports:export_status' export.pk %}"
+    >
+        <div class="card-body">
+            <dl class="detail-list">
+                <dt>Status</dt>
+                <dd>{% include "partials/export_status_badge.html" %}</dd>
+                <dt>Filters</dt>
+                <dd>
+                    {% for label, value in filter_items %}
+                        <div>{{ label }}: {{ value }}</div>
+                    {% empty %}
+                        All transactions
+                    {% endfor %}
+                </dd>
+                {% if export.row_count is not None %}
+                    <dt>Rows</dt>
+                    <dd class="amount">{{ export.row_count }}</dd>
+                {% endif %}
+                <dt>Created</dt>
+                <dd>{{ export.created_at|date:"d M Y, H:i" }}</dd>
+                {% if export.finished_at %}
+                    <dt>Finished</dt>
+                    <dd>{{ export.finished_at|date:"d M Y, H:i" }}</dd>
+                {% endif %}
+                {% if export.expires_at %}
+                    <dt>Deleted after</dt>
+                    <dd>{{ export.expires_at|date:"d M Y, H:i" }}</dd>
+                {% endif %}
+            </dl>
+            {% if export.is_active %}
+                <p class="text-body-secondary mb-0">
+                    This page updates when the export is ready.
+                    <a class="d-none" id="export-status-refresh" href="{{ export.get_absolute_url }}">Refresh</a>
+                </p>
+            {% elif export.status == "failed" %}
+                <div class="alert alert-danger mb-0" role="alert">{{ export.error }}</div>
+            {% endif %}
+        </div>
+    </section>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        {% if export.is_ready %}
+            <a class="btn btn-primary" href="{% url 'reports:export_download' export.pk %}">Download CSV</a>
+        {% endif %}
+        <a href="{% url 'reports:export_list' %}">All exports</a>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+    {% if export.is_active %}
+        <script src="{% static 'js/export_status.js' %}"></script>
+    {% endif %}
+{% endblock %}

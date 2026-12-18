@@ -8,6 +8,12 @@ services:
       - app
       - edge
 
+  worker:
+    # Sends email through Resend SMTP, which needs internet access.
+    networks:
+      - app
+      - edge
+
   nginx:
     build:
       target: prod

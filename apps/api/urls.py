@@ -19,6 +19,12 @@ urlpatterns = [
         name="transaction-detail",
     ),
     path("summary/<int:year>/<int:month>/", views.MonthSummaryView.as_view(), name="summary"),
+    path("exports/", views.ExportListCreateView.as_view(), name="export-list"),
+    path("exports/<uuid:pk>/", views.ExportDetailView.as_view(), name="export-detail"),
+    path(
+        "exports/<uuid:pk>/download/", views.ExportDownloadView.as_view(),
+        name="export-download",
+    ),
     path("auth/token/", views.AuthTokenView.as_view(), name="token"),
     path(
         "schema/",

@@ -1,11 +1,16 @@
 from django.contrib.auth import authenticate
 from django.core.exceptions import ImproperlyConfigured
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
+from rest_framework.reverse import reverse
 
 from apps.categories.choices import Category
 from apps.categories.models import Type
+from apps.reports.models import Export
 from apps.tags.models import Tag
 from apps.transactions.choices import TransactionSort
+from apps.transactions.forms import FILTER_NAMES, filter_values
 from apps.transactions.models import Transaction
 
 
@@ -100,3 +105,45 @@ class TokenRequestSerializer(serializers.Serializer):
 
 class TokenResponseSerializer(serializers.Serializer):
     token = serializers.CharField()
+
+
+@extend_schema_field(TransactionQuerySerializer)
+class ExportFiltersField(serializers.JSONField):
+    """The transaction list's filters, stored as JSON."""
+
+
+class ExportSerializer(serializers.ModelSerializer):
+    url = serializers.HyperlinkedIdentityField(view_name="api:export-detail")
+    filters = ExportFiltersField(required=False, default=dict)
+    download_url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Export
+        fields = (
+            "id", "url", "status", "filters", "row_count", "error", "created_at",
+            "finished_at", "expires_at", "download_url",
+        )
+        read_only_fields = (
+            "id", "url", "status", "row_count", "error", "created_at", "finished_at",
+            "expires_at", "download_url",
+        )
+
+    def validate_filters(self, value):
+        if not isinstance(value, dict):
+            raise serializers.ValidationError("Expected an object of filters.")
+        unknown = sorted(set(value) - set(FILTER_NAMES))
+        if unknown:
+            raise serializers.ValidationError(f"Unknown filters: {', '.join(unknown)}.")
+        # The list endpoint's rules, including tag ownership and date order.
+        query = TransactionQuerySerializer(data=value, context=self.context)
+        if not query.is_valid():
+            raise serializers.ValidationError(query.errors)
+        values = query.validated_data
+        assert isinstance(values, dict)
+        return filter_values(values)
+
+    @extend_schema_field(OpenApiTypes.URI)
+    def get_download_url(self, obj: Export) -> str | None:
+        if not obj.is_ready:
+            return None
+        return reverse("api:export-download", args=[obj.pk], request=self.context.get("request"))

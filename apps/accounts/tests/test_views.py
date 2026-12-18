@@ -249,6 +249,24 @@ class ProfileViewTests(TestCase):
         self.assertContains(response, ">AS</span>")
         self.assertContains(response, f'href="{reverse("accounts:profile_edit")}"')
 
+    def test_member_sets_the_monthly_summary_preference(self):
+        self.client.force_login(self.user)
+        self.assertTrue(Profile.objects.get(user=self.user).monthly_summary)
+        self.assertContains(
+            self.client.get(reverse("accounts:profile_edit")), "Email me a monthly summary"
+        )
+
+        for data, expected, shown in (
+            ({}, False, "Off"),
+            ({"monthly_summary": "on"}, True, "Emailed on the 1st"),
+        ):
+            with self.subTest(data=data):
+                response = self.client.post(
+                    reverse("accounts:profile_edit"), {"display_name": "", **data}, follow=True
+                )
+                self.assertEqual(Profile.objects.get(user=self.user).monthly_summary, expected)
+                self.assertContains(response, shown)
+
     def test_invalid_display_name_does_not_change_profile(self):
         self.client.force_login(self.user)
 

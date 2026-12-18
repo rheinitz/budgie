@@ -36,10 +36,13 @@ Each app has one responsibility.
 
 | App | Responsibility |
 | --- | --- |
-| `common` | Home and about pages, the theme switch, shared helpers and mixins, the abstract `TimeStampMixin`, and the `SeedFile` record of applied SQL seeds. |
+| `common` | Home and about pages, the theme switch, shared helpers and ownership and timestamp mixins, and the `SeedFile` record of applied SQL seeds. |
 | `categories` | The fixed `Category` choices and the `Type` model with full CRUD under `/types/`. |
 | `tags` | The `Tag` model with full CRUD under `/tags/`. |
 | `transactions` | The `Transaction` model, its chainable QuerySet, the totals object, full CRUD, the month page and the filtered list. |
+| `accounts` | Email-based accounts, profiles, registration and login. |
+
+Budget views limit data to the signed-in owner. Django admin users with budget permissions can still manage all users' budget records; uploaded media is served separately by nginx.
 
 ## Dependencies
 

@@ -45,6 +45,9 @@ COMMANDS:
   ps [args]         List services
   logs [args]       Show service logs
   exec [args]       Run a command in a service
+  run [args]        Run a one-off service command
+  ensure-certificate-volumes
+                    Create the production certificate volumes if missing
   psql [args]       Run psql in the postgres service
   manage [args]     Run a Django management command
   shell [service]   Open a shell in a service (default: web)
@@ -98,7 +101,7 @@ parse_arguments() {
 
     case "${COMMAND}" in
         -h|--help) COMMAND="help" ;;
-        help|config|up|down|start|stop|restart|build|rebuild|ps|logs|exec|psql|manage|shell) ;;
+        help|config|up|down|start|stop|restart|build|rebuild|ps|logs|exec|run|ensure-certificate-volumes|psql|manage|shell) ;;
         *)
             usage >&2
             error "Unknown command: ${COMMAND}"
@@ -186,6 +189,11 @@ check_prerequisites() {
     fi
 }
 
+ensure_certificate_volumes() {
+    docker volume create --name "${LETSENCRYPT_VOLUME_NAME}" > /dev/null || return 1
+    docker volume create --name "${ACME_VOLUME_NAME}" > /dev/null || return 1
+}
+
 # ---------------------------------------------------------------------------
 # Compose wrapper
 # ---------------------------------------------------------------------------
@@ -221,10 +229,33 @@ main() {
     load_local_environment || return 3
     validate_local_environment || return 3
     load_stack_environment || return 4
+
+    if [[ "${COMMAND}" == "ensure-certificate-volumes" ]]; then
+        if [[ "${#COMMAND_ARGS[@]}" -ne 0 ]]; then
+            logger "ERROR" "Usage: $(basename "$0") ensure-certificate-volumes"
+            return 2
+        fi
+        if [[ "${APP_ENV}" != "prod" ]]; then
+            logger "ERROR" "Certificate volumes can only be created in production"
+            return 6
+        fi
+        if ! command -v docker &> /dev/null; then
+            logger "ERROR" "Docker is not installed"
+            return 5
+        fi
+        if ! docker info &> /dev/null; then
+            logger "ERROR" "Docker daemon is not running or not reachable"
+            return 5
+        fi
+
+        ensure_certificate_volumes || return 6
+        return 0
+    fi
+
     check_prerequisites || return 5
 
     case "${COMMAND}" in
-        config|up|down|start|stop|restart|build|ps|logs|exec)
+        config|up|down|start|stop|restart|build|ps|logs|exec|run)
             compose "${COMMAND}" "${COMMAND_ARGS[@]}" || return 6
             ;;
         rebuild)
@@ -265,5 +296,9 @@ main() {
             ;;
     esac
 }
+
+# ---------------------------------------------------------------------------
+# Entry point
+# ---------------------------------------------------------------------------
 
 main "$@"

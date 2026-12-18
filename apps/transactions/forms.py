@@ -1,15 +1,24 @@
+from typing import Any
+
 from django import forms
+from django.contrib.auth.base_user import AbstractBaseUser
 from django.core.exceptions import ValidationError
 
 from apps.categories.choices import Category
 from apps.common.constants import CURRENCY_SYMBOL
-from apps.common.forms import BootstrapFormMixin, DisabledFieldsMixin
+from apps.common.forms import BootstrapFormMixin, DisabledFieldsMixin, OwnedFormMixin
 from apps.transactions.choices import TransactionPageSize, TransactionSort
 from apps.transactions.models import Transaction
 from apps.tags.models import Tag
 
 
-class TransactionForm(BootstrapFormMixin, forms.ModelForm):
+def limit_choices_to_owner(field: forms.Field, owner: AbstractBaseUser) -> None:
+    if not isinstance(field, forms.ModelChoiceField) or field.queryset is None:
+        raise TypeError("Expected a model choice field with a queryset.")
+    field.queryset = field.queryset.filter(owner=owner)
+
+
+class TransactionForm(OwnedFormMixin, BootstrapFormMixin, forms.ModelForm):
     class Meta:
         model = Transaction
         fields = ["date", "type", "amount", "description", "tags"]
@@ -44,6 +53,11 @@ class TransactionForm(BootstrapFormMixin, forms.ModelForm):
                 "invalid": "Enter a valid date.",
             },
         }
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        limit_choices_to_owner(self.fields["type"], self.owner)
+        limit_choices_to_owner(self.fields["tags"], self.owner)
 
 
 class TransactionDeleteForm(DisabledFieldsMixin, TransactionForm):
@@ -87,8 +101,12 @@ class TransactionFilterForm(BootstrapFormMixin, forms.Form):
         required=False,
         choices=TransactionPageSize.choices,
         coerce=int,
-        empty_value=TransactionPageSize.TEN,
+        empty_value=TransactionPageSize.TEN,  # pyright: ignore[reportArgumentType]
     )
+
+    def __init__(self, *args: Any, owner: AbstractBaseUser, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        limit_choices_to_owner(self.fields["tag"], owner)
 
     def clean(self) -> dict[str, object]:
         cleaned_data = super().clean()

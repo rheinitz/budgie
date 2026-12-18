@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Profile
+{% endblock %}
+
+{% block content %}
+    <h1>
+        Profile
+    </h1>
+    <section class="card page-card mb-3">
+        <div class="card-body">
+            {% include "partials/user_avatar.html" with profile=profile %}
+            <dl class="detail-list">
+                <dt>
+                    Display name
+                </dt>
+                <dd>
+                    {{ profile.name }}
+                </dd>
+                <dt>
+                    Email
+                </dt>
+                <dd>
+                    {{ user.email }}
+                </dd>
+            </dl>
+        </div>
+    </section>
+    {% if perms.accounts.change_profile %}
+        <a class="btn btn-primary" href="{% url 'accounts:profile_edit' %}">
+            Edit profile
+        </a>
+    {% endif %}
+{% endblock %}

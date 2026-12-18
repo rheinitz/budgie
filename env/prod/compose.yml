@@ -6,11 +6,38 @@ services:
       target: prod
 
   nginx:
+    build:
+      target: prod
+    environment:
+      DOMAIN: ${DOMAIN}
+      NGINX_ENVSUBST_FILTER: "^DOMAIN$"
     ports:
       - "${NGINX_HTTP_PORT}:80"
+      - "${NGINX_HTTPS_PORT}:443"
+    volumes:
+      - letsencrypt:/etc/letsencrypt:ro
+      - acme:/var/www/certbot:ro
     networks:
       - app
       - edge
 
+  certbot:
+    image: ${CERTBOT_IMAGE}
+    profiles:
+      - tools
+    volumes:
+      - letsencrypt:/etc/letsencrypt
+      - acme:/var/www/certbot
+    networks:
+      - edge
+
 networks:
   edge:
+
+volumes:
+  letsencrypt:
+    external: true
+    name: ${LETSENCRYPT_VOLUME_NAME}
+  acme:
+    external: true
+    name: ${ACME_VOLUME_NAME}

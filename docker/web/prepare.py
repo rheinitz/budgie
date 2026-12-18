@@ -43,7 +43,6 @@ with connection:
 
     commands = [
         ["migrate", "--noinput"],
-        ["seed"],
         ["collectstatic", "--noinput"],
     ]
 

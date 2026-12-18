@@ -8,4 +8,6 @@ __pycache__
 *.py[cod]
 staticfiles
 media
+logs/*
+!logs/.gitkeep
 docs/screenshots

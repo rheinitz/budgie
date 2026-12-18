@@ -12,6 +12,8 @@ services:
       - .:/app
 
   nginx:
+    build:
+      target: dev
     volumes:
       - ./static:/usr/share/nginx/html/source/static:ro
     ports:

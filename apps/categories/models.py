@@ -1,13 +1,19 @@
+from typing import TYPE_CHECKING
+
 from django.core.exceptions import ValidationError
 from django.core.validators import MinLengthValidator
 from django.db import models
+from django.db.models.functions import Lower
 from django.urls import reverse
 
 from apps.categories.choices import Category
-from apps.common.models import TimeStampMixin
+from apps.common.models import OwnedMixin, TimeStampMixin
 
 
-class Type(TimeStampMixin):
+class Type(OwnedMixin, TimeStampMixin):
+    if TYPE_CHECKING:
+        def get_category_display(self) -> str: ...
+
     category = models.CharField(max_length=20, choices=Category.choices)
     name = models.CharField(
         max_length=40,
@@ -16,9 +22,17 @@ class Type(TimeStampMixin):
         ],
     )
 
-    class Meta:
+    class Meta(OwnedMixin.Meta, TimeStampMixin.Meta):
         ordering = ["category", "name"]
-        unique_together = [("category", "name")]
+        constraints = [
+            models.UniqueConstraint(
+                "owner",
+                "category",
+                Lower("name"),
+                name="categories_type_owner_category_name_ci_unique",
+                violation_error_message="A type with this name already exists.",
+            ),
+        ]
         verbose_name = "type"
         verbose_name_plural = "types"
 
@@ -27,12 +41,15 @@ class Type(TimeStampMixin):
 
     def clean(self) -> None:
         super().clean()
-        if not self.category or not self.name:
+        if not self.owner_id or not self.category or not self.name:
             return
 
-        lowered_name = self.name.lower()
-        others = Type.objects.filter(category=self.category).exclude(pk=self.pk)
-        if any(other.name.lower() == lowered_name for other in others):
+        others = Type.objects.filter(
+            owner_id=self.owner_id,
+            category=self.category,
+            name__iexact=self.name,
+        ).exclude(pk=self.pk)
+        if others.exists():
             raise ValidationError(
                 {
                     "name": (

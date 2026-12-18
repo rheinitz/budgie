@@ -1,6 +1,6 @@
 # Installation
 
-[Docs home](../README.md) · Next: [User Guide](user-guide.md)
+[Docs home](../README.md) · Next: [User Guide](user-guide.md) · [Production Deployment](../deployment/production.md)
 
 Budgie runs Django, PostgreSQL and nginx in Docker containers. The supported workflow uses Bash on Linux, Git, Docker Engine and the Docker Compose plugin. Your user must be able to access the Docker daemon; `forge.sh` requires a non-root user to belong to the `docker` group. Membership in that group grants root-equivalent privileges.
 
@@ -37,7 +37,7 @@ The last file provides values such as host ports, allowed hosts, debug mode and 
 
 Open <http://127.0.0.1:8080/> or use the nginx port you configured. Startup waits for PostgreSQL, runs migrations and SQL seeds, collects static files, and starts Gunicorn. The first run may take longer while images are built.
 
-A new database has example types and tags but no transactions. See the [User Guide](user-guide.md) for a first walk through.
+A new account starts with no types, tags or transactions. See the [User Guide](user-guide.md) for a first walk through.
 
 ## Common Commands
 
@@ -65,15 +65,24 @@ Use `./forge.sh stop` to stop containers without removing them and `./forge.sh s
 
 PostgreSQL, collected static files and media use named volumes. Development and production use different Compose project names and therefore different volumes. Stopping or rebuilding containers does not reset those volumes.
 
-SQL seed files are in `docker/postgres/seed/`. Each filename is applied once per database after migrations. Editing an applied file does not run it again, and deleting a seeded record does not restore it on restart. Add a new numbered SQL file for new defaults or corrections; it is applied on the next web startup or by `./forge.sh manage seed` while the stack is running.
+SQL seed files are in `docker/postgres/seed/`. An empty directory is allowed. Each filename is applied once per database after migrations. Editing an applied file does not run it again, and deleting a seeded record does not restore it on restart. Budget types and tags belong to individual users and are not seeded globally.
+
+The ownership migration requires an empty budget and stops without deleting data if types, tags or transactions already exist. Back up any existing data and plan its migration to the intended owners before upgrading; do not reset a database volume to work around this without deliberately choosing to discard its data.
 
 The PostgreSQL image uses `POSTGRES_PASSWORD` when initializing a new data volume. Changing it in `.env.local` later does not change the password already stored in an existing database; update the database credentials deliberately before changing the setting.
 
 ## Production Configuration
 
-Set `APP_ENV='prod'` in `.env.local` to select `env/prod/.env` and `env/prod/compose.yml`. The production stack has separate volumes, no source bind mounts and no published PostgreSQL port. nginx publishes port `80` on the host's interfaces; check your firewall before starting it.
+Set `APP_ENV='prod'` in `.env.local` to select `env/prod/.env` and
+`env/prod/compose.yml`. The production stack has separate volumes, no source
+bind mounts and no published PostgreSQL port. nginx publishes ports 80 and 443;
+allow both through the server firewall and security group.
 
-The included production values are **not ready for an internet-facing deployment**. Configure real allowed hosts and CSRF trusted origins, HTTPS and secure cookies, and a production email backend first. Django's `./forge.sh manage check --deploy` currently reports an error for the console email backend and warnings for HTTPS-related settings.
+The production settings configure `budgie.site`, HTTPS and secure cookies.
+Follow the [Production Deployment](../deployment/production.md) guide to
+prepare the server, bootstrap its certificate and configure automatic renewal.
+Application email delivery is not configured; Django uses its console email
+backend.
 
 With production selected, `/nowhere/` displays the custom 404 page. In development, Django displays its debug 404 instead.
 

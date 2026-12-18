@@ -3,11 +3,11 @@ from typing import Any
 from django import forms
 from django.core.validators import RegexValidator
 
-from apps.common.forms import BootstrapFormMixin, DisabledFieldsMixin
+from apps.common.forms import BootstrapFormMixin, DisabledFieldsMixin, OwnedFormMixin
 from apps.tags.models import Tag
 
 
-class TagForm(BootstrapFormMixin, forms.ModelForm):
+class TagForm(OwnedFormMixin, BootstrapFormMixin, forms.ModelForm):
     class Meta:
         model = Tag
         fields = ["name", "color"]
@@ -26,7 +26,6 @@ class TagForm(BootstrapFormMixin, forms.ModelForm):
             "name": {
                 "required": "Enter a name.",
                 "max_length": "Name cannot be longer than 30 characters.",
-                "unique": "This tag already exists.",
             },
             "color": {
                 "required": "Choose a color.",

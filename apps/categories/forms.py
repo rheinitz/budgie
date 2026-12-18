@@ -3,10 +3,10 @@ from typing import Any
 from django import forms
 
 from apps.categories.models import Type
-from apps.common.forms import BootstrapFormMixin, DisabledFieldsMixin
+from apps.common.forms import BootstrapFormMixin, DisabledFieldsMixin, OwnedFormMixin
 
 
-class TypeForm(BootstrapFormMixin, forms.ModelForm):
+class TypeForm(OwnedFormMixin, BootstrapFormMixin, forms.ModelForm):
     class Meta:
         model = Type
         fields = ["category", "name"]

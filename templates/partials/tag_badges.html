@@ -1,7 +1,15 @@
 {% if tags %}
     {% for tag in tags %}
-        <a class="badge text-bg-{{ tag.color }}" href="{{ tag.get_absolute_url }}">{{ tag.name }}</a>
+        {% if perms.tags.view_tag %}
+            <a class="badge text-bg-{{ tag.color }}" href="{{ tag.get_absolute_url }}">{{ tag.name }}</a>
+        {% else %}
+            <span class="badge text-bg-{{ tag.color }}">{{ tag.name }}</span>
+        {% endif %}
     {% endfor %}
 {% elif tag %}
-    <a class="badge text-bg-{{ tag.color }}" href="{{ tag.get_absolute_url }}">{{ tag.name }}</a>
+    {% if perms.tags.view_tag %}
+        <a class="badge text-bg-{{ tag.color }}" href="{{ tag.get_absolute_url }}">{{ tag.name }}</a>
+    {% else %}
+        <span class="badge text-bg-{{ tag.color }}">{{ tag.name }}</span>
+    {% endif %}
 {% endif %}

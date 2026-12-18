@@ -1,11 +1,16 @@
 import json
 import os
+import runpy
 import subprocess
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from textwrap import dedent
 from unittest import TestCase
+from unittest.mock import patch
+
+from django.conf import global_settings
+from django.test import Client, override_settings
 
 
 class EnvironmentSettingsTests(TestCase):
@@ -64,6 +69,42 @@ class EnvironmentSettingsTests(TestCase):
         )
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("POSTGRES_PASSWORD", result.stderr)
+
+    def test_https_settings_in_production_and_development(self):
+        cases = [
+            ("false", ("HTTP_X_FORWARDED_PROTO", "https"), True, True, "max-age=3600"),
+            ("true", None, False, False, None),
+        ]
+        for debug, proxy_header, session_secure, csrf_secure, hsts in cases:
+            with self.subTest(debug=debug):
+                environment = self.environment.copy()
+                environment["DJANGO_DEBUG"] = debug
+                with patch.dict(os.environ, environment, clear=True):
+                    config = runpy.run_path(str(Path(__file__).with_name("settings.py")))
+
+                names = (
+                    "SECURE_PROXY_SSL_HEADER",
+                    "SESSION_COOKIE_SECURE",
+                    "CSRF_COOKIE_SECURE",
+                    "SECURE_HSTS_SECONDS",
+                )
+                https_settings = {
+                    name: config.get(name, getattr(global_settings, name))
+                    for name in names
+                }
+                self.assertEqual(https_settings["SECURE_PROXY_SSL_HEADER"], proxy_header)
+                self.assertEqual(https_settings["SESSION_COOKIE_SECURE"], session_secure)
+
+                with override_settings(ALLOWED_HOSTS=["example.test"], **https_settings):
+                    response = Client(
+                        HTTP_HOST="example.test",
+                        HTTP_X_FORWARDED_PROTO="https",
+                    ).get("/accounts/login/")
+                    http_response = Client(HTTP_HOST="example.test").get("/accounts/login/")
+
+                self.assertEqual(bool(response.cookies["csrftoken"]["secure"]), csrf_secure)
+                self.assertEqual(response.headers.get("Strict-Transport-Security"), hsts)
+                self.assertNotIn("Strict-Transport-Security", http_response.headers)
 
     def test_debug_template_changes_are_visible(self):
         self.environment["DJANGO_DEBUG"] = "true"

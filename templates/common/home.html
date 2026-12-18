@@ -8,48 +8,80 @@
         <h1 class="hero-title glitch">Budgie</h1>
         <p class="hero-lead">One month. Four categories. Nowhere to hide.</p>
         <div class="d-flex flex-wrap gap-2">
-            <a class="btn btn-primary btn-lg" href="{% url 'transactions:add' %}">Add transaction</a>
-            <a class="btn btn-outline-info btn-lg" href="{% url 'transactions:current' %}">This month</a>
+            {% if user.is_authenticated %}
+                {% if perms.transactions.add_transaction %}
+                    <a class="btn btn-primary btn-lg" href="{% url 'transactions:add' %}">Add transaction</a>
+                {% endif %}
+                {% if perms.transactions.view_transaction %}
+                    <a class="btn btn-outline-info btn-lg" href="{% url 'transactions:current' %}">This month</a>
+                {% endif %}
+            {% else %}
+                <a class="btn btn-primary btn-lg" href="{% url 'accounts:login' %}">Log in</a>
+            {% endif %}
         </div>
     </section>
 
     <h2 class="h5 section-title mb-3">Getting started</h2>
     <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3">
         <div class="col">
-            <a class="card page-card step-card h-100" href="{% url 'types:list' %}">
+            <div class="card page-card step-card h-100">
                 <div class="card-body">
                     <span class="step-number">01</span>
-                    <p class="step-title">Create types.</p>
+                    <p class="step-title">
+                        {% if perms.categories.view_type %}
+                            <a class="stretched-link text-reset text-decoration-none" href="{% url 'types:list' %}">Create types.</a>
+                        {% else %}
+                            Create types.
+                        {% endif %}
+                    </p>
                     <p class="step-text">Salary, Groceries, Emergency Fund, ETFs, etc. Each one sits in one of the four categories.</p>
                 </div>
-            </a>
+            </div>
         </div>
         <div class="col">
-            <a class="card page-card step-card h-100" href="{% url 'tags:list' %}">
+            <div class="card page-card step-card h-100">
                 <div class="card-body">
                     <span class="step-number">02</span>
-                    <p class="step-title">Create tags (optional).</p>
+                    <p class="step-title">
+                        {% if perms.tags.view_tag %}
+                            <a class="stretched-link text-reset text-decoration-none" href="{% url 'tags:list' %}">Create tags (optional).</a>
+                        {% else %}
+                            Create tags (optional).
+                        {% endif %}
+                    </p>
                     <p class="step-text">Group transactions across categories, for example a trip.</p>
                 </div>
-            </a>
+            </div>
         </div>
         <div class="col">
-            <a class="card page-card step-card h-100" href="{% url 'transactions:add' %}">
+            <div class="card page-card step-card h-100">
                 <div class="card-body">
                     <span class="step-number">03</span>
-                    <p class="step-title">Add transactions.</p>
+                    <p class="step-title">
+                        {% if perms.transactions.add_transaction %}
+                            <a class="stretched-link text-reset text-decoration-none" href="{% url 'transactions:add' %}">Add transactions.</a>
+                        {% else %}
+                            Add transactions.
+                        {% endif %}
+                    </p>
                     <p class="step-text">Amounts are always positive; the category decides how they count.</p>
                 </div>
-            </a>
+            </div>
         </div>
         <div class="col">
-            <a class="card page-card step-card h-100" href="{% url 'transactions:current' %}">
+            <div class="card page-card step-card h-100">
                 <div class="card-body">
                     <span class="step-number">04</span>
-                    <p class="step-title">Review the month.</p>
+                    <p class="step-title">
+                        {% if perms.transactions.view_transaction %}
+                            <a class="stretched-link text-reset text-decoration-none" href="{% url 'transactions:current' %}">Review the month.</a>
+                        {% else %}
+                            Review the month.
+                        {% endif %}
+                    </p>
                     <p class="step-text">Totals, net and savings rate for the current month.</p>
                 </div>
-            </a>
+            </div>
         </div>
     </div>
 {% endblock %}

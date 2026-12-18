@@ -1,6 +1,8 @@
+from django.contrib.auth.decorators import login_not_required  # pyright: ignore[reportAttributeAccessIssue]
 from django.http import Http404, HttpRequest, HttpResponseRedirect
 from django.shortcuts import redirect
 from django.urls import reverse
+from django.utils.decorators import method_decorator
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.generic import TemplateView
 
@@ -9,14 +11,17 @@ from apps.common.constants import THEME_COOKIE, THEMES
 THEME_COOKIE_MAX_AGE = 365 * 24 * 60 * 60
 
 
+@method_decorator(login_not_required, name="dispatch")
 class HomeView(TemplateView):
     template_name = "common/home.html"
 
 
+@method_decorator(login_not_required, name="dispatch")
 class AboutView(TemplateView):
     template_name = "common/about.html"
 
 
+@login_not_required
 def set_theme(request: HttpRequest, theme: str) -> HttpResponseRedirect:
     if theme not in THEMES:
         raise Http404("Unknown theme.")

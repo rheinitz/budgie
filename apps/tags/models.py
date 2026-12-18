@@ -1,15 +1,16 @@
+from django.core.exceptions import ValidationError
 from django.core.validators import MinLengthValidator, RegexValidator
 from django.db import models
+from django.db.models.functions import Lower
 from django.urls import reverse
 
-from apps.common.models import TimeStampMixin
+from apps.common.models import OwnedMixin, TimeStampMixin
 from apps.tags.choices import TagColor
 
 
-class Tag(TimeStampMixin):
+class Tag(OwnedMixin, TimeStampMixin):
     name = models.CharField(
         max_length=30,
-        unique=True,
         validators=[
             MinLengthValidator(2),
             RegexValidator(
@@ -24,8 +25,25 @@ class Tag(TimeStampMixin):
         default=TagColor.SECONDARY,
     )
 
-    class Meta:
+    class Meta(OwnedMixin.Meta, TimeStampMixin.Meta):
         ordering = ["name"]
+        constraints = [
+            models.UniqueConstraint(
+                "owner",
+                Lower("name"),
+                name="tags_tag_owner_name_ci_unique",
+                violation_error_message="This tag already exists.",
+            ),
+        ]
+
+    def clean(self) -> None:
+        super().clean()
+        if not self.owner_id or not self.name:
+            return
+
+        others = Tag.objects.filter(owner_id=self.owner_id, name__iexact=self.name)
+        if others.exclude(pk=self.pk).exists():
+            raise ValidationError({"name": "This tag already exists."})
 
     def __str__(self) -> str:
         return self.name

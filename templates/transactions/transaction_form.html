@@ -1,19 +1,37 @@
 {% extends "base.html" %}
 
-{% block title %}{% if object %}Edit transaction{% else %}Add transaction{% endif %}{% endblock %}
+{% block title %}
+    {% if object %}
+        Edit transaction
+    {% else %}
+        Add transaction
+    {% endif %}
+{% endblock %}
 
 {% block content %}
-    <h1>{% if object %}Edit transaction{% else %}Add transaction{% endif %}</h1>
+    <h1>
+        {% if object %}
+            Edit transaction
+        {% else %}
+            Add transaction
+        {% endif %}
+    </h1>
     {% if not object and not has_types %}
-        {% url 'types:add' as add_url %}
-        {% include "partials/empty_state.html" with message="Create a type before adding a transaction." link_url=add_url link_label="Add a type" %}
+        {% if perms.categories.add_type %}
+            {% url 'types:add' as add_url %}
+            {% include "partials/empty_state.html" with message="Create a type before adding a transaction." link_url=add_url link_label="Add a type" %}
+        {% else %}
+            {% include "partials/empty_state.html" with message="Create a type before adding a transaction." %}
+        {% endif %}
     {% else %}
         <section class="card page-card">
             <div class="card-body">
                 <form method="post">
                     {% csrf_token %}
                     {% include "partials/form_fields.html" %}
-                    <p><a href="{% url 'tags:add' %}">Need a new tag?</a></p>
+                    {% if perms.tags.add_tag %}
+                        <p><a href="{% url 'tags:add' %}">Need a new tag?</a></p>
+                    {% endif %}
                     <div class="d-flex flex-wrap align-items-center gap-3">
                         <button class="btn btn-primary" type="submit">Save</button>
                         {% if object %}

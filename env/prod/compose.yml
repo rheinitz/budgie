@@ -4,6 +4,9 @@ services:
   web:
     build:
       target: prod
+    networks:
+      - app
+      - edge
 
   nginx:
     build:

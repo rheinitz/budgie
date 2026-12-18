@@ -27,6 +27,13 @@ class EnvironmentSettingsTests(TestCase):
             POSTGRES_HOST="db.test",
             POSTGRES_PORT="6543",
             TIMEZONE="UTC",
+            EMAIL_BACKEND="django.core.mail.backends.smtp.EmailBackend",
+            EMAIL_HOST="mailpit",
+            EMAIL_PORT="1025",
+            EMAIL_USE_TLS="false",
+            EMAIL_HOST_USER="",
+            EMAIL_HOST_PASSWORD="",
+            DEFAULT_FROM_EMAIL="Budgie <noreply@budgie.site>",
         )
 
     def test_settings_use_environment_values(self):
@@ -69,6 +76,37 @@ class EnvironmentSettingsTests(TestCase):
         )
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("POSTGRES_PASSWORD", result.stderr)
+
+    def test_email_settings_use_environment_values(self):
+        cases = [
+            {
+                "EMAIL_HOST": "mailpit",
+                "EMAIL_PORT": "1025",
+                "EMAIL_USE_TLS": "false",
+                "EMAIL_HOST_USER": "",
+                "EMAIL_HOST_PASSWORD": "",
+            },
+            {
+                "EMAIL_HOST": "smtp.resend.com",
+                "EMAIL_PORT": "587",
+                "EMAIL_USE_TLS": "true",
+                "EMAIL_HOST_USER": "resend",
+                "EMAIL_HOST_PASSWORD": "test-resend-key",
+            },
+        ]
+        for values in cases:
+            with self.subTest(host=values["EMAIL_HOST"]):
+                environment = {**self.environment, **values}
+                with patch.dict(os.environ, environment, clear=True):
+                    config = runpy.run_path(str(Path(__file__).with_name("settings.py")))
+
+                self.assertEqual(config["EMAIL_BACKEND"], environment["EMAIL_BACKEND"])
+                self.assertEqual(config["EMAIL_HOST"], values["EMAIL_HOST"])
+                self.assertEqual(config["EMAIL_PORT"], int(values["EMAIL_PORT"]))
+                self.assertEqual(config["EMAIL_USE_TLS"], values["EMAIL_USE_TLS"] == "true")
+                self.assertEqual(config["EMAIL_HOST_USER"], values["EMAIL_HOST_USER"])
+                self.assertEqual(config["EMAIL_HOST_PASSWORD"], values["EMAIL_HOST_PASSWORD"])
+                self.assertEqual(config["DEFAULT_FROM_EMAIL"], environment["DEFAULT_FROM_EMAIL"])
 
     def test_https_settings_in_production_and_development(self):
         cases = [

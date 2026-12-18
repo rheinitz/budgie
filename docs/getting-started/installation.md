@@ -78,11 +78,12 @@ Set `APP_ENV='prod'` in `.env.local` to select `env/prod/.env` and
 bind mounts and no published PostgreSQL port. nginx publishes ports 80 and 443;
 allow both through the server firewall and security group.
 
-The production settings configure `budgie.site`, HTTPS and secure cookies.
+The production settings configure `budgie.site`, HTTPS, secure cookies and
+Resend SMTP. Add `RESEND_API_KEY` to `.env.local` and verify
+`noreply@budgie.site` with Resend before sending production email. Development
+email is captured by Mailpit at <http://127.0.0.1:8025>.
 Follow the [Production Deployment](../deployment/production.md) guide to
 prepare the server, bootstrap its certificate and configure automatic renewal.
-Application email delivery is not configured; Django uses its console email
-backend.
 
 With production selected, `/nowhere/` displays the custom 404 page. In development, Django displays its debug 404 instead.
 

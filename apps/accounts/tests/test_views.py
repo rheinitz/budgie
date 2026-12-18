@@ -1,7 +1,9 @@
 from io import BytesIO
 from tempfile import TemporaryDirectory
+from urllib.parse import urlsplit
 
 from django.contrib.auth.models import Group
+from django.core import mail
 from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, TransactionTestCase, modify_settings, override_settings
@@ -29,6 +31,7 @@ class LoginLogoutTests(TestCase):
             response, '<label class="form-label" for="id_username">Email</label>'
         )
         self.assertContains(response, reverse("accounts:login"))
+        self.assertContains(response, reverse("accounts:password_reset"))
         self.assertNotContains(response, reverse("accounts:logout"))
 
     def test_login_is_case_insensitive(self):
@@ -296,6 +299,71 @@ class ProfileViewTests(TestCase):
                 path = reverse(name)
                 self.assertNotContains(response, f'href="{path}"')
                 self.assertEqual(self.client.get(path).status_code, 403)
+
+
+@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+class PasswordResetTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = User.objects.create_user("member@example.com", PASSWORD)
+
+    def test_reset_email_sets_password_and_cannot_be_reused(self):
+        response = self.client.post(
+            reverse("accounts:password_reset"), {"email": self.user.email}
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("accounts:password_reset_done"),
+            fetch_redirect_response=False,
+        )
+        self.assertEqual(len(mail.outbox), 1)
+        message = mail.outbox[0]
+        self.assertEqual(message.to, [self.user.email])
+        self.assertEqual(message.subject, "Reset your Budgie password")
+        reset_url = next(
+            line for line in message.body.splitlines() if line.startswith("http")
+        )
+        reset_path = urlsplit(reset_url).path
+
+        response = self.client.get(reset_path, follow=True)
+        self.assertTrue(response.context["validlink"])
+        set_password_path = response.request["PATH_INFO"]
+        new_password = "a different and unusual passphrase"
+        response = self.client.post(
+            set_password_path,
+            {"new_password1": new_password, "new_password2": new_password},
+            follow=True,
+        )
+
+        self.assertRedirects(response, reverse("accounts:password_reset_complete"))
+        self.assertContains(response, "Your password has been set.")
+        self.assertTrue(
+            self.client.login(username=self.user.email, password=new_password)
+        )
+        self.client.logout()
+        response = self.client.get(reset_path)
+        self.assertFalse(response.context["validlink"])
+
+    def test_unknown_email_shows_same_completion_page_without_sending_email(self):
+        known_response = self.client.post(
+            reverse("accounts:password_reset"),
+            {"email": self.user.email},
+            follow=True,
+        )
+        self.assertEqual(len(mail.outbox), 1)
+        known_content = known_response.content
+
+        mail.outbox.clear()
+        unknown_response = self.client.post(
+            reverse("accounts:password_reset"),
+            {"email": "unknown@example.com"},
+            follow=True,
+        )
+
+        self.assertEqual(unknown_response.status_code, 200)
+        self.assertEqual(unknown_response.content, known_content)
+        self.assertEqual(mail.outbox, [])
 
 
 class PasswordChangeTests(TestCase):

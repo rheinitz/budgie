@@ -3,6 +3,7 @@ FROM ${NGINX_IMAGE} AS base
 
 COPY config/nginx.conf /etc/nginx/nginx.conf
 COPY config/locations.conf /etc/nginx/locations.conf
+COPY config/proxy.conf /etc/nginx/proxy.conf
 
 FROM base AS dev
 COPY config/dev.conf /etc/nginx/conf.d/default.conf

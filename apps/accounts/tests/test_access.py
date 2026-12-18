@@ -14,7 +14,15 @@ from apps.transactions.models import Transaction
 
 class PublicAndPrivatePageTests(TestCase):
     def test_public_pages_and_theme_are_accessible(self):
-        for name in ("common:home", "common:about", "accounts:login", "accounts:register"):
+        for name in (
+            "common:home",
+            "common:about",
+            "accounts:login",
+            "accounts:register",
+            "accounts:password_reset",
+            "accounts:password_reset_done",
+            "accounts:password_reset_complete",
+        ):
             with self.subTest(page=name):
                 self.assertEqual(self.client.get(reverse(name)).status_code, 200)
 

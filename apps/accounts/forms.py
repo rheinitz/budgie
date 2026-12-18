@@ -3,6 +3,8 @@ from django.contrib.auth.forms import (
     AdminUserCreationForm,
     AuthenticationForm,
     PasswordChangeForm,
+    PasswordResetForm as AuthPasswordResetForm,
+    SetPasswordForm,
     UserChangeForm,
     UserCreationForm,
 )
@@ -42,6 +44,14 @@ class ProfileForm(BootstrapFormMixin, forms.ModelForm):
 
 
 class ChangePasswordForm(BootstrapFormMixin, PasswordChangeForm):
+    pass
+
+
+class PasswordResetForm(BootstrapFormMixin, AuthPasswordResetForm):
+    pass
+
+
+class PasswordResetConfirmForm(BootstrapFormMixin, SetPasswordForm):
     pass
 
 

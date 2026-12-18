@@ -24,6 +24,12 @@
                 <dd>
                     {{ user.email }}
                 </dd>
+                <dt>
+                    Monthly summary
+                </dt>
+                <dd>
+                    {{ profile.monthly_summary|yesno:"Emailed on the 1st,Off" }}
+                </dd>
             </dl>
         </div>
     </section>

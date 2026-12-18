@@ -72,6 +72,13 @@ class Profile(TimeStampMixin):
         validators=[validate_avatar],
         help_text="JPEG, PNG or WebP, up to 2 MB.",
     )
+    monthly_summary = models.BooleanField(
+        "Email me a monthly summary",
+        default=True,
+        # Rows created by older code, such as earlier data migrations, opt in too.
+        db_default=True,
+        help_text="On the 1st, a summary of last month's totals.",
+    )
 
     def __str__(self) -> str:
         return self.name

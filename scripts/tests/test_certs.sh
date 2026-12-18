@@ -17,9 +17,10 @@ settings() {
     CERTS_SCRIPT="${TEST_ROOT}/scripts/certs.sh"
     CALLS_FILE="${TEST_ROOT}/calls"
     LOG_FILE="${TEST_ROOT}/logs/certs.log"
+    CERT_STATE_FILE="${TEST_ROOT}/certificate-state"
 
     # The fake forge.sh appends its arguments here.
-    export CALLS_FILE
+    export CALLS_FILE CERT_STATE_FILE
 }
 
 # ---------------------------------------------------------------------------
@@ -69,6 +70,27 @@ if [[ -n "${TEST_FAIL:-}" && "$*" == *"${TEST_FAIL}"* ]]; then
     exit 1
 fi
 
+if [[ "$*" == *"ensure-certificate-volumes"* || "$*" == *" up -d --wait"* ]]; then
+    exit 0
+fi
+
+if [[ "$*" == *"test -f /etc/letsencrypt/renewal/"* ]]; then
+    [[ "$(cat "${CERT_STATE_FILE}")" == "managed" ]]
+    exit
+fi
+
+if [[ "$*" == *"openssl req"* ]]; then
+    echo dummy > "${CERT_STATE_FILE}"
+fi
+
+if [[ "$*" == *"rm -rf /etc/letsencrypt/live/"* ]]; then
+    echo none > "${CERT_STATE_FILE}"
+fi
+
+if [[ "$*" == *"certbot certonly"* ]]; then
+    echo managed > "${CERT_STATE_FILE}"
+fi
+
 if [[ "$*" == *"certbot certificates"* ]]; then
     if [[ "${TEST_NO_CERT:-false}" == "true" ]]; then
         echo "No certificates found."
@@ -95,6 +117,7 @@ run_certs() {
     shift
 
     printf '' > "${CALLS_FILE}"
+    echo "${TEST_INITIAL_STATE:-managed}" > "${CERT_STATE_FILE}"
     "${CERTS_SCRIPT}" "$@" &> /dev/null || status=$?
 
     [[ "${status}" -eq "${expected}" ]] || error "certs.sh $* exited ${status}, expected ${expected}"
@@ -106,6 +129,10 @@ assert_called() {
 
 assert_not_called() {
     ! grep -Fq -- "${1}" "${CALLS_FILE}" || error "Unexpected forge.sh call: ${1}"
+}
+
+assert_state() {
+    [[ "$(cat "${CERT_STATE_FILE}")" == "${1}" ]] || error "Expected certificate state: ${1}"
 }
 
 assert_logged() {
@@ -126,6 +153,9 @@ test_environment() {
     TEST_APP_ENV=dev run_certs 3 renew
     assert_not_called "certbot"
     assert_logged "[ERROR] Certificates can only be managed in production"
+
+    TEST_APP_ENV=dev run_certs 3 bootstrap
+    assert_not_called "ensure-certificate-volumes"
 
     TEST_STAGING=invalid run_certs 3 issue
     assert_not_called "certbot"
@@ -168,6 +198,35 @@ test_status() {
     TEST_FAIL="certbot certificates" run_certs 5 status
 }
 
+test_bootstrap() {
+    TEST_INITIAL_STATE=none run_certs 0 bootstrap
+    assert_called "ensure-certificate-volumes"
+    assert_called "openssl req"
+    assert_called "up -d --wait"
+    assert_called "rm -rf /etc/letsencrypt/live/example.test"
+    assert_called "certbot certonly"
+    assert_called "nginx -s reload"
+    assert_state "managed"
+
+    TEST_INITIAL_STATE=managed run_certs 0 bootstrap
+    assert_called "certbot certificates --cert-name example.test"
+    assert_not_called "openssl req"
+    assert_not_called "up -d --wait"
+
+    TEST_INITIAL_STATE=none TEST_FAIL="ensure-certificate-volumes" run_certs 5 bootstrap
+    assert_not_called "openssl req"
+
+    TEST_INITIAL_STATE=none TEST_FAIL="up -d --wait" run_certs 5 bootstrap
+    assert_not_called "certbot certonly"
+    assert_state "dummy"
+
+    TEST_INITIAL_STATE=none TEST_FAIL="certbot certonly" run_certs 5 bootstrap
+    assert_state "dummy"
+
+    TEST_INITIAL_STATE=none TEST_FAIL="nginx nginx -t" run_certs 5 bootstrap
+    assert_state "managed"
+}
+
 test_log_rotation() {
     truncate -s 1048576 "${LOG_FILE}"
     run_certs 0 status
@@ -194,6 +253,7 @@ main() {
     test_renew
     test_nginx_check
     test_status
+    test_bootstrap
     test_log_rotation
     test_working_directory
 

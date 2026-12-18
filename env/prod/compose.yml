@@ -37,7 +37,7 @@ networks:
 volumes:
   letsencrypt:
     external: true
-    name: budgie_prod_letsencrypt
+    name: ${LETSENCRYPT_VOLUME_NAME}
   acme:
     external: true
-    name: budgie_prod_acme
+    name: ${ACME_VOLUME_NAME}

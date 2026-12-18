@@ -1,6 +1,6 @@
 # Installation
 
-[Docs home](../README.md) · Next: [User Guide](user-guide.md)
+[Docs home](../README.md) · Next: [User Guide](user-guide.md) · [Production Deployment](../deployment/production.md)
 
 Budgie runs Django, PostgreSQL and nginx in Docker containers. The supported workflow uses Bash on Linux, Git, Docker Engine and the Docker Compose plugin. Your user must be able to access the Docker daemon; `forge.sh` requires a non-root user to belong to the `docker` group. Membership in that group grants root-equivalent privileges.
 
@@ -73,9 +73,16 @@ The PostgreSQL image uses `POSTGRES_PASSWORD` when initializing a new data volum
 
 ## Production Configuration
 
-Set `APP_ENV='prod'` in `.env.local` to select `env/prod/.env` and `env/prod/compose.yml`. The production stack has separate volumes, no source bind mounts and no published PostgreSQL port. nginx publishes port `80` on the host's interfaces; check your firewall before starting it.
+Set `APP_ENV='prod'` in `.env.local` to select `env/prod/.env` and
+`env/prod/compose.yml`. The production stack has separate volumes, no source
+bind mounts and no published PostgreSQL port. nginx publishes ports 80 and 443;
+allow both through the server firewall and security group.
 
-The included production values are **not ready for an internet-facing deployment**. Configure real allowed hosts and CSRF trusted origins, HTTPS and secure cookies, and a production email backend first. Django's `./forge.sh manage check --deploy` currently reports an error for the console email backend and warnings for HTTPS-related settings.
+The production settings configure `budgie.site`, HTTPS and secure cookies.
+Follow the [Production Deployment](../deployment/production.md) guide to
+prepare the server, bootstrap its certificate and configure automatic renewal.
+Application email delivery is not configured; Django uses its console email
+backend.
 
 With production selected, `/nowhere/` displays the custom 404 page. In development, Django displays its debug 404 instead.
 

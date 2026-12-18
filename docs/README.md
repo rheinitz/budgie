@@ -9,6 +9,12 @@ Start with the [project README](../README.md) for a quick look. These pages go d
 | [Installation](getting-started/installation.md) | Container setup, configuration and troubleshooting |
 | [User Guide](getting-started/user-guide.md) | A first walk through the app: types, tags, transactions, the month page |
 
+## Deployment
+
+| Page | What it covers |
+| --- | --- |
+| [Production Deployment](deployment/production.md) | Debian EC2 setup, HTTPS bootstrap, certificate renewal and troubleshooting |
+
 ## Architecture
 
 | Page | What it covers |

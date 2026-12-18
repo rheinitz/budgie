@@ -15,6 +15,8 @@
 
 Budgie tracks a budget one month at a time. Every amount belongs to one of four categories - Income, Expenses, Savings or Investments - and the month page turns them into totals, a net figure and a savings rate.
 
+**Live demo:** <https://budgie.site/>. Register an account to try it.
+
 ![Budgie demo](docs/screenshots/demo.gif)
 
 ## How It Works
@@ -68,6 +70,7 @@ Open <http://127.0.0.1:8080/>, register via the login page, and create your firs
 | [Getting Started](docs/getting-started/installation.md) | Installation, configuration and the [User Guide](docs/getting-started/user-guide.md) |
 | [Architecture](docs/architecture/overview.md) | Apps, the [Data Model](docs/architecture/data-model.md), and [URLs, Views and Templates](docs/architecture/urls-and-views.md) |
 | [Development](docs/development/code-guide.md) | Code conventions and where to add a feature |
+| [Deployment](docs/deployment/production.md) | How the live site is deployed, HTTPS and certificate renewal |
 | [All docs](docs/README.md) | The full index and every screenshot |
 
 ## Contributing

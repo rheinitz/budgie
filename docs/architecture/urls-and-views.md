@@ -43,6 +43,22 @@ Every link is reversed by name, for example `{% url 'types:detail' type.pk %}` o
 
 The `categories` app is mounted at `/types/` with the URL namespace `types`, because the pages manage types. The four categories themselves have no pages.
 
+## API Routes
+
+All API routes use the `api` namespace under `/api/v1/`.
+
+| Path | View |
+| --- | --- |
+| `/api/v1/` | `api_root` |
+| `/api/v1/types/`, `/api/v1/types/<pk>/` | `TypeListView`, `TypeDetailView` |
+| `/api/v1/tags/`, `/api/v1/tags/<pk>/` | `TagListView`, `TagDetailView` |
+| `/api/v1/transactions/`, `/api/v1/transactions/<pk>/` | `TransactionListCreateView`, `TransactionDetailView` |
+| `/api/v1/summary/<year>/<month>/` | `MonthSummaryView` |
+| `/api/v1/auth/token/` | `AuthTokenView` |
+| `/api/v1/schema/`, `/api/v1/docs/` | OpenAPI schema and Swagger UI |
+
+See the [API guide](api.md) for methods, permissions and examples.
+
 ## View Behavior Worth Knowing
 
 - **Redirect after success.** Types and tags redirect to their detail page through `get_absolute_url()`. Transactions redirect to the month they belong to through `TransactionMonthRedirectMixin`, so the new row and the updated totals are visible right away.

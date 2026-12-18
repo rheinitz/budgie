@@ -1,17 +1,36 @@
 {% extends "base.html" %}
-{% load budgie_tags %}
+{% load budgie_tags static %}
 
 {% block title %}{{ month_start|date:"F Y" }}{% endblock %}
 
 {% block content %}
     <h1>{{ month_start|date:"F Y" }}</h1>
-    {% include "partials/month_nav.html" %}
+    <div class="d-flex flex-wrap align-items-start justify-content-between gap-2">
+        {% include "partials/month_nav.html" %}
+        {% if perms.transactions.add_transaction %}
+            <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#quick-add-modal">
+                Quick add
+            </button>
+        {% endif %}
+    </div>
+    <div id="quick-add-feedback" aria-live="polite"></div>
     {% totals_cards totals %}
-    {% if transactions %}
-        {% include "partials/transactions_table.html" %}
-    {% else %}
-        {% with month_name=month_start|date:"F Y" %}
-            {% include "partials/empty_state.html" with message="No transactions in "|add:month_name|add:"." %}
-        {% endwith %}
+    <div id="month-transactions">
+        {% if transactions %}
+            {% include "partials/transactions_table.html" %}
+        {% else %}
+            {% with month_name=month_start|date:"F Y" %}
+                {% include "partials/empty_state.html" with message="No transactions in "|add:month_name|add:"." %}
+            {% endwith %}
+        {% endif %}
+    </div>
+    {% if perms.transactions.add_transaction %}
+        {% include "partials/quick_add_modal.html" %}
+    {% endif %}
+{% endblock %}
+
+{% block scripts %}
+    {% if perms.transactions.add_transaction %}
+        <script src="{% static 'js/quick_add.js' %}" defer></script>
     {% endif %}
 {% endblock %}

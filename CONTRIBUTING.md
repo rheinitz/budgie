@@ -20,7 +20,8 @@ These keep the project within its scope. Please discuss before breaking one.
 
 - **Keep seeds deliberate.** Use numbered SQL files in `docker/postgres/seed/` for shared defaults or corrections; applied files are tracked by name and are not rerun when edited. Per-user starter types and tags are created when a user is created, not by global SQL seeds.
 - **Protect private data.** Views require login by default. Budget views must also check permissions and scope records and form choices to the current owner; hiding a link is not access control.
-- **No custom JavaScript.** Only the Bootstrap bundle. Interactions use links and forms.
+- **Protect API data.** Use `BudgetApiMixin` for budget endpoints, restrict related IDs to the caller, and test authorization and ownership.
+- **Keep JavaScript minimal.** Quick add uses a plain script without a build step; keep the regular form workflow usable without JavaScript.
 - **No new packages** beyond those in `requirements.txt` without agreement in an issue first.
 - **Never commit** `.env.local`, database data, the virtual environment or local notes. The shared `.env` and `env/*/.env` files contain non-sensitive settings and are tracked.
 
@@ -60,6 +61,7 @@ Start the development stack using the installation guide, then run these from th
 ```bash
 ./forge.sh manage check
 ./forge.sh manage makemigrations --check --dry-run
+./forge.sh manage spectacular --validate --fail-on-warn
 ./forge.sh manage test
 ```
 

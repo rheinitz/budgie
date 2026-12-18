@@ -50,6 +50,12 @@ self-service deletion.
 
 ![Month page](../screenshots/month.png)
 
+With permission to add transactions, use **Quick add** to enter a transaction
+without leaving the month page. Select a type and optional tags, then save.
+Transactions dated in the displayed month update the table and totals; for a
+different month, follow the link in the confirmation. The regular **Add
+transaction** page remains available without JavaScript.
+
 | Card | Meaning |
 | --- | --- |
 | Income, Expenses, Savings, Investments | Sum of the month's transactions in each category |
@@ -57,6 +63,12 @@ self-service deletion.
 | Savings rate | (Savings + Investments) / Income, as a percentage. A dash when there is no Income. |
 
 The bar below the cards shows how Income was split between Expenses, Savings and Investments.
+
+## API Access
+
+The [API documentation](../architecture/api.md) explains how to obtain and
+revoke an API token, use session or token authentication, and manage your
+transactions. Swagger is available at `/api/v1/docs/`.
 
 ## All Transactions
 

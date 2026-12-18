@@ -60,6 +60,21 @@ Templates use `perms` to hide unavailable links, but the view must enforce the
 permission and ownership checks independently. Admin access follows its own
 permissions and is not owner-scoped. See the [role matrix](../architecture/overview.md#roles-and-access).
 
+## API Endpoints
+
+API views bypass the login middleware so DRF can authenticate tokens and return
+API errors rather than an HTML redirect. Budget endpoints use `BudgetApiMixin`
+for authentication, `BudgetModelPermissions` (including view permissions),
+`IsOwner`, and owner-scoped querysets. `OwnedPrimaryKeyRelatedField` restricts
+related IDs to the caller. Serializers validate inputs and define the JSON
+shape; summary calculations reuse `TransactionQuerySet.totals()`.
+
+For a new endpoint, choose its authentication and permissions explicitly,
+scope any budget data and related choices to the owner, add a named API route,
+and test both allowed and denied access. Update the schema and run
+`./forge.sh manage spectacular --validate --fail-on-warn`. See the
+[API guide](../architecture/api.md).
+
 ## Forms
 
 | Form | Notable behavior |

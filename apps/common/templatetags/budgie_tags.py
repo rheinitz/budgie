@@ -19,3 +19,8 @@ def money(value: object) -> str:
 @register.inclusion_tag("partials/totals_cards.html")
 def totals_cards(totals: object) -> dict[str, object]:
     return {"totals": totals}
+
+
+@register.simple_tag
+def currency_symbol() -> str:
+    return CURRENCY_SYMBOL

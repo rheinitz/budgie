@@ -22,6 +22,7 @@ Start with the [project README](../README.md) for a quick look. These pages go d
 | [Overview](architecture/overview.md) | Apps, dependencies, the request flow and the project layout |
 | [Data Model](architecture/data-model.md) | Models, relations, validation rules and how totals are calculated |
 | [URLs, Views and Templates](architecture/urls-and-views.md) | Every route, the view behind it and the template it renders |
+| [REST API](architecture/api.md) | API endpoints, authentication, filtering and throttling |
 
 ## Development
 

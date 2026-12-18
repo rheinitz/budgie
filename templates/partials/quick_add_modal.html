@@ -1,0 +1,69 @@
+{% load budgie_tags %}
+{% url "api:transaction-list" as transaction_list_url %}
+{% url "api:type-list" as type_list_url %}
+{% url "api:tag-list" as tag_list_url %}
+{% url "api:summary" year=month_start.year month=month_start.month as summary_url %}
+{% url "transactions:month" year=month_start.year month=month_start.month as current_month_url %}
+{% currency_symbol as currency %}
+
+<div
+    class="modal fade"
+    id="quick-add-modal"
+    tabindex="-1"
+    aria-labelledby="quick-add-title"
+    aria-hidden="true"
+    data-transaction-url="{{ transaction_list_url }}"
+    data-type-url="{{ type_list_url }}"
+    data-tag-url="{{ tag_list_url }}"
+    data-summary-url="{{ summary_url }}"
+    data-month-url="{{ current_month_url }}"
+    data-month-year="{{ month_start.year }}"
+    data-month-number="{{ month_start.month }}"
+    data-currency-symbol="{{ currency }}"
+>
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="quick-add-form">
+                {% csrf_token %}
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="quick-add-title">Quick add transaction</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-danger d-none" id="quick-add-error" role="alert"></div>
+                    <div class="mb-3">
+                        <label class="form-label" for="quick-add-date">Date</label>
+                        <input class="form-control" type="date" id="quick-add-date" name="date" required>
+                        <div class="invalid-feedback" data-error-for="date"></div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="quick-add-type">Type</label>
+                        <select class="form-select" id="quick-add-type" name="type" required>
+                            <option value="">Choose a type</option>
+                        </select>
+                        <div class="invalid-feedback" data-error-for="type"></div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="quick-add-amount">Amount</label>
+                        <input class="form-control" type="number" id="quick-add-amount" name="amount" min="0" step="0.01" required>
+                        <div class="invalid-feedback" data-error-for="amount"></div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="quick-add-description">Description</label>
+                        <input class="form-control" type="text" id="quick-add-description" name="description" maxlength="200">
+                        <div class="invalid-feedback" data-error-for="description"></div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="quick-add-tags">Tags</label>
+                        <select class="form-select" id="quick-add-tags" name="tags" multiple></select>
+                        <div class="invalid-feedback" data-error-for="tags"></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="quick-add-submit">Add transaction</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

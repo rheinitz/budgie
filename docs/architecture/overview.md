@@ -2,7 +2,9 @@
 
 [Docs home](../README.md) · Next: [Data Model](data-model.md)
 
-Budgie is a server-rendered Django project. Every page is an HTML template, every change is a regular form POST, and the only JavaScript is the Bootstrap bundle that powers the mobile navbar.
+Budgie is primarily a server-rendered Django project. Pages use HTML templates
+and regular forms; the month page also offers a JavaScript Quick add dialog
+backed by the REST API. Bootstrap powers the navbar and dialog.
 
 ## Stack
 
@@ -40,6 +42,7 @@ Each app has one responsibility.
 | `categories` | The fixed `Category` choices and the `Type` model with full CRUD under `/types/`. |
 | `tags` | The `Tag` model with full CRUD under `/tags/`. |
 | `transactions` | The `Transaction` model, its chainable QuerySet, the totals object, full CRUD, the month page and the filtered list. |
+| `api` | Versioned REST endpoints, authentication, serializers and permissions for budget data. |
 | `accounts` | Email-based users, profiles, authentication, password reset and roles. |
 
 ## Roles and Access
@@ -91,10 +94,14 @@ flowchart LR
 ```
 
 - `common` never imports a feature app.
+- `api` imports the budget apps and `common`; the other apps do not import `api`.
 - `categories` and `tags` never import `transactions`. They reach transactions through the reverse relation `related_name="transactions"`, for example `tag.transactions.totals()`.
 - Reverse managers are built from `Transaction`'s default manager, so every `TransactionQuerySet` method works on them without an import.
 
 ## Request Flow
+
+API requests follow nginx → Gunicorn → DRF authentication → model permissions
+→ owner-filtered queryset → serializer. See the [API guide](api.md).
 
 Example: `GET /transactions/2026/11/`.
 
@@ -137,6 +144,7 @@ Budgie/
 │   ├── categories/      choices, models, forms, views, urls, admin
 │   ├── tags/            choices, models, forms, views, urls, admin
 │   ├── transactions/    models, querysets, totals, validators, choices, mixins, forms, views, urls, admin
+│   ├── api/             serializers, permissions, views, urls and pagination
 │   └── accounts/        users, profiles, roles, signals, forms, views, urls, admin
 ├── templates/       base.html, error pages, partials/ and app templates including accounts/
 ├── static/          css/ (theme, layout, components, pages), images/favicon.png

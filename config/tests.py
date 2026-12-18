@@ -9,13 +9,17 @@ from textwrap import dedent
 from unittest import TestCase
 from unittest.mock import patch
 
-from django.conf import global_settings
+from django.conf import global_settings, settings
 from django.test import Client, override_settings
+
+from apps.common.tasks import ping
+from config.celery import app as celery_app
 
 
 class EnvironmentSettingsTests(TestCase):
     def setUp(self):
         self.environment = os.environ.copy()
+        self.environment.pop("DJANGO_DB_POOL", None)
         self.environment.update(
             DJANGO_SECRET_KEY="test-key",
             DJANGO_DEBUG="false",
@@ -34,7 +38,15 @@ class EnvironmentSettingsTests(TestCase):
             EMAIL_HOST_USER="",
             EMAIL_HOST_PASSWORD="",
             DEFAULT_FROM_EMAIL="Budgie <noreply@budgie.site>",
+            SITE_URL="https://example.test/",
+            REDIS_HOST="redis.test",
+            REDIS_PORT="6380",
+            REDIS_PASSWORD="test-redis-password",
         )
+
+    def load_settings(self, **overrides: str) -> dict:
+        with patch.dict(os.environ, {**self.environment, **overrides}, clear=True):
+            return runpy.run_path(str(Path(__file__).with_name("settings.py")))
 
     def test_settings_use_environment_values(self):
         result = subprocess.run(
@@ -201,3 +213,64 @@ class EnvironmentSettingsTests(TestCase):
                 check=True,
             )
         self.assertEqual(result.stdout.splitlines(), ["before", "after"])
+
+    def test_redis_url_encodes_the_password(self):
+        config = self.load_settings(REDIS_PASSWORD="p@ss:w/rd")
+        with patch.dict(os.environ, {**self.environment, "REDIS_PASSWORD": "p@ss:w/rd"}):
+            url = config["redis_url"](1)
+        self.assertEqual(url, "redis://:p%40ss%3Aw%2Frd@redis.test:6380/1")
+
+    def test_cache_and_sessions_use_redis(self):
+        config = self.load_settings()
+        self.assertEqual(
+            config["CACHES"]["default"],
+            {
+                "BACKEND": "django.core.cache.backends.redis.RedisCache",
+                "LOCATION": "redis://:test-redis-password@redis.test:6380/0",
+            },
+        )
+        self.assertEqual(config["SESSION_ENGINE"], "django.contrib.sessions.backends.cached_db")
+
+    def test_test_runner_uses_the_test_database(self):
+        self.assertEqual(settings.TEST_RUNNER, "config.test_runner.BudgieTestRunner")
+        self.assertTrue(settings.CACHES["default"]["LOCATION"].endswith("/3"))
+
+    def test_celery_settings(self):
+        config = self.load_settings()
+        self.assertEqual(config["CELERY_BROKER_URL"], "redis://:test-redis-password@redis.test:6380/1")
+        self.assertEqual(
+            config["CELERY_RESULT_BACKEND"], "redis://:test-redis-password@redis.test:6380/2"
+        )
+        self.assertEqual(config["CELERY_ACCEPT_CONTENT"], ["json"])
+        self.assertEqual(config["CELERY_TASK_SERIALIZER"], "json")
+        self.assertEqual(config["CELERY_RESULT_SERIALIZER"], "json")
+        self.assertEqual(config["CELERY_TIMEZONE"], "UTC")
+        self.assertTrue(config["CELERY_TASK_ACKS_LATE"])
+        self.assertEqual(config["CELERY_WORKER_PREFETCH_MULTIPLIER"], 1)
+        self.assertLess(config["CELERY_TASK_SOFT_TIME_LIMIT"], config["CELERY_TASK_TIME_LIMIT"])
+        self.assertGreater(
+            config["CELERY_BROKER_TRANSPORT_OPTIONS"]["visibility_timeout"],
+            config["CELERY_TASK_TIME_LIMIT"],
+        )
+
+    def test_test_runner_uses_an_in_memory_broker(self):
+        self.assertEqual(celery_app.conf.broker_url, "memory://")
+        self.assertEqual(celery_app.conf.result_backend, "cache+memory://")
+
+
+    def test_database_pool_only_with_the_flag(self):
+        pooled = self.load_settings(DJANGO_DB_POOL="true")["DATABASES"]["default"]
+        self.assertEqual(pooled["CONN_MAX_AGE"], 0)
+        self.assertEqual(
+            pooled["OPTIONS"], {"pool": {"min_size": 1, "max_size": 4, "timeout": 10}}
+        )
+
+        persistent = self.load_settings()["DATABASES"]["default"]
+        self.assertEqual(persistent["CONN_MAX_AGE"], 60)
+        self.assertTrue(persistent["CONN_HEALTH_CHECKS"])
+        self.assertNotIn("OPTIONS", persistent)
+
+
+class PingTaskTests(TestCase):
+    def test_ping_returns_pong(self):
+        self.assertEqual(ping(), "pong")
